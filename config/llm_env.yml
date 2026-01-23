@@ -1,7 +1,7 @@
 anthropic:
   ANTHROPIC_API_KEY: ''
 openai:
-  OPENAI_API_KEY: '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'
+  OPENAI_API_KEY: ''
   OPENAI_API_BASE: 'https://integrate.api.nvidia.com/v1'
   OPENAI_ORGANIZATION: ''
 
