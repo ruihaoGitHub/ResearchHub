@@ -1,8 +1,6 @@
 import pandas as pd
 
-from .estimator_argilla import ArgillaEstimator
 from .estimator_llm import LLMEstimator
-from .estimator_llm_batch import LLMBatchEstimator
 from dataset.base_dataset import DatasetBase
 
 
@@ -27,11 +25,7 @@ class DummyEstimator:
         return pd.DataFrame()
 
 def give_estimator(opt):
-    if opt.method == 'argilla':
-        return ArgillaEstimator(opt.config)
-    elif opt.method == 'llm':
+    if opt.method == 'llm':
         return LLMEstimator(opt.config)
-    elif opt.method == 'llm_batch':
-        return LLMBatchEstimator(opt.config)
     else:
         return DummyEstimator()

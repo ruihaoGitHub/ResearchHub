@@ -7,16 +7,15 @@ name = "pypi"
 openai = "*"
 langchain = "*"
 pandas = "*"
-wandb = "*"
 transformers = "*"
 tqdm = "*"
-faiss-cpu = "*"
-sentence-transformers = "*"
+# faiss-cpu = "*"  # Disabled in config
+# sentence-transformers = "*"  # Disabled in config
 prodict = "*"
 schedule = "*"
 easydict = "*"
-argilla = "*"
-langchain-google-genai = "*"
+# argilla = "*"  # Not used in current experiments
+# langchain-google-genai = "*"  # Not used in current experiments
 
 [dev-packages]
 

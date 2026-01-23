@@ -140,7 +140,11 @@ class DatasetBase:
             if len(df_samples) < n:
                 df_samples = self.records.head(n)
         else:
-            df_samples = self.records.sample(n)
+            # If requested sample size is larger than available records, use replace=True
+            if len(self.records) < n:
+                df_samples = self.records.sample(n, replace=True)
+            else:
+                df_samples = self.records.sample(n)
         return df_samples
 
     @staticmethod

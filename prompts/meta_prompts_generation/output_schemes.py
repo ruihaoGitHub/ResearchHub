@@ -95,3 +95,35 @@ def update_classification_prediction_schema(label_schema:list)->dict:
   classification_prediction_schema['$defs']['Result']['properties']['prediction'][
     'description'] += 'The answer must be one of the following options: {} !!'.format(label_schema)
   return classification_prediction_schema
+
+def initial_parser(result):
+  """
+  Parser for initial samples in generation tasks.
+  Splits multi-sample strings into individual samples.
+  """
+  if result is None:
+    return {'samples': []}
+  
+  samples = result.get('samples', [])
+  parsed_samples = []
+  
+  for sample in samples:
+    # Check if the sample contains multiple samples (e.g., "### Sample 1" or "Sample 1:")
+    if '### Sample 1' in sample or 'Sample 1:' in sample or 'Sample 2:' in sample or 'Sample 3:' in sample:
+      # Split by "### Sample X" or "Sample X:" pattern
+      import re
+      parts = re.split(r'### Sample \d+', sample)
+      # Remove empty strings and strip whitespace
+      parts = [p.strip() for p in parts if p.strip()]
+      parsed_samples.extend(parts)
+    else:
+      parsed_samples.append(sample)
+  
+  return {'samples': parsed_samples}
+
+def step_samples_parser(result):
+  """
+  Parser for step samples in generation tasks.
+  Splits multi-sample strings into individual samples.
+  """
+  return initial_parser(result)

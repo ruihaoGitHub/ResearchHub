@@ -1,5 +1,6 @@
 import pandas as pd
 import numpy as np
+import logging
 from sklearn.metrics import confusion_matrix
 import eval.eval_utils as utils
 

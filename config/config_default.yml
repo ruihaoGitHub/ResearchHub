@@ -4,29 +4,33 @@ dataset:
     records_path: null
     initial_dataset: ''
     label_schema: ["Yes", "No"]
-    max_samples: 50
-    semantic_sampling: False # Change to True in case you don't have M1. Currently there is an issue with faiss and M1
+    max_samples: 20
+    semantic_sampling: False # Disabled to avoid faiss dependency issues
 
 annotator:
-    method : 'argilla'
+    method : 'llm'
     config:
-        api_url: ''
-        api_key: 'admin.apikey'
-        workspace: 'admin'
-        time_interval: 5
+        llm:
+            type: 'OpenAI'
+            name: 'qwen/qwen3-235b-a22b'
+        instruction: 'Assess whether the movie review contains a spoiler. Answer Yes if it does and No otherwise.'
+        num_workers: 5
+        prompt: 'prompts/predictor_generation/prediction.prompt'
+        mini_batch_size: 1
+        mode: 'annotation'
 
 predictor:
     method : 'llm'
     config:
         llm:
             type: 'OpenAI'
-            name: 'gpt-3.5-turbo-1106'
+            name: 'qwen/qwen3-235b-a22b'
 #            async_params:
 #                retry_interval: 10
 #                max_retries: 2
             model_kwargs: {"seed": 220}
-        num_workers: 5
-        prompt: 'prompts/predictor_completion/prediction.prompt'
+        num_workers: 1
+        prompt: 'prompts/predictor_generation/prediction.prompt'
         mini_batch_size: 1  #change to >1 if you want to include multiple samples in the one prompt
         mode: 'prediction'
 
@@ -35,11 +39,11 @@ meta_prompts:
     num_err_prompt: 1  # Number of error examples per sample in the prompt generation
     num_err_samples: 2 # Number of error examples per sample in the sample generation
     history_length: 4 # Number of sample in the meta-prompt history
-    num_generated_samples: 10 # Number of generated samples at each iteration
-    num_initialize_samples: 10 # Number of generated samples at iteration 0, in zero-shot case
-    samples_generation_batch: 10 # Number of samples generated in one call to the LLM
-    num_workers: 5 #Number of parallel workers
-    warmup: 4 # Number of warmup steps
+    num_generated_samples: 2 # Number of generated samples at each iteration
+    num_initialize_samples: 2 # Number of generated samples at iteration 0, in zero-shot case
+    samples_generation_batch: 2 # Number of samples generated in one call to the LLM
+    num_workers: 1 #Number of parallel workers
+    warmup: 2 # Number of warmup steps
 
 eval:
     function_name: 'accuracy'
@@ -48,7 +52,7 @@ eval:
     error_threshold: 0.5
 
 llm:
-    name: 'gpt-4-1106-preview' # This is the meta-prompt LLM, it should be a strong model. For example, using GPT-3.5 will cause an error in many cases.
+    name: 'qwen/qwen3-235b-a22b' # Using NVIDIA API
     type: 'OpenAI' # Can be OpenAI, Anthropic, Google, Azure
     temperature: 0.8
 

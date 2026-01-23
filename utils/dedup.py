@@ -1,6 +1,12 @@
 import random
-import faiss
 import pandas as pd
+
+# Make faiss import optional to avoid DLL loading issues
+try:
+    import faiss
+    FAISS_AVAILABLE = True
+except ImportError:
+    FAISS_AVAILABLE = False
 
 
 class Dedup:
@@ -11,6 +17,7 @@ class Dedup:
         self.clusters = None
         self.th = (config or {}).get("dedup_threshold", 0.5)
         self.model_name = (config or {}).get("embeddings_model", 'all-MiniLM-L6-v2')
+        self.semantic_sampling = (config or {}).get("semantic_sampling", False)
 
     def copy(self):
         return Dedup(
@@ -34,6 +41,9 @@ class Dedup:
         output: index - the FAISS index
                 embeddings - the embeddings of the dataset
         """
+        if not FAISS_AVAILABLE:
+            raise ImportError("faiss is not available. Please install faiss-cpu or enable semantic_sampling=False in config.")
+
         # Generate embeddings for the dataset
         embeddings = self.generate_embeddings(records['text'].tolist())
 
@@ -49,6 +59,9 @@ class Dedup:
         input: records - a pandas dataframe with a 'text' column
         output: clusters - a list of clusters, where each cluster is a set of indices
         """
+        if not self.semantic_sampling or not FAISS_AVAILABLE:
+            # Return single-item clusters if semantic sampling is disabled or faiss is not available
+            return [{i} for i in range(len(records))]
 
         if self.index is None:
             self.index, self.xb = self.build_index(records)

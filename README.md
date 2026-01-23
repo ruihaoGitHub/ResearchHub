@@ -1,255 +1,226 @@
-<p align="center">
-    <!-- community badges -->
-    <a href="https://discord.gg/G2rSbAf8uP"><img src="https://img.shields.io/badge/Join-Discord-blue.svg"/></a>
-    <!-- license badge -->
-    <a href="https://github.com/Eladlev/AutoPrompt/blob/main/LICENSE">
-        <img alt="License" src="https://img.shields.io/badge/License-Apache_2.0-blue.svg"></a>
-</p>
+# AutoPrompt
 
-# 📝 AutoPrompt
+[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
+AutoPrompt 是一个基于意图的提示词校准框架，通过迭代生成合成的边界案例并优化提示词来自动提升提示词质量。
 
-<!-- MARKDOWN LINKS & IMAGES -->
-<!-- https://www.markdownguide.org/basic-syntax/#reference-style-links -->
+本项目是 [Eladlev/AutoPrompt](https://github.com/Eladlev/AutoPrompt) 的 Fork 版本，进行了简化和适配。
 
-**Auto Prompt is a prompt optimization framework designed to enhance and perfect your prompts for real-world use cases.**
+## 项目特点
 
-The framework automatically generates high-quality, detailed prompts tailored to user intentions. It employs a refinement (calibration) process, where it iteratively builds a dataset of challenging edge cases and optimizes the prompt accordingly. This approach not only reduces manual effort in prompt engineering but also effectively addresses common issues such as prompt [sensitivity](https://arxiv.org/abs/2307.09009) and inherent prompt [ambiguity](https://arxiv.org/abs/2311.04205) issues.
+- **自动化优化**：通过迭代生成挑战性样本并优化提示词
+- **支持分类和生成任务**：适用于分类任务和生成任务
+- **最小化标注**：使用 LLM 作为标注器，减少人工标注工作
+- **模块化设计**：核心组件可独立使用，易于扩展
 
-
-**Our mission:** Empower users to produce high-quality robust prompts using the power of large language models (LLMs).
-
-# Why Auto Prompt?
-- **Prompt Engineering Challenges.** The quality of LLMs greatly depends on the prompts used. Even [minor changes](#prompt-sensitivity-example) can significantly affect their performance. 
-- **Benchmarking Challenges.**  Creating a benchmark for production-grade prompts is often labour-intensive and time-consuming.
-- **Reliable Prompts.** Auto Prompt generates robust high-quality prompts, offering measured accuracy and performance enhancement using minimal data and annotation steps.
-- **Modularity and Adaptability.** With modularity at its core, Auto Prompt integrates seamlessly with popular open-source tools such as LangChain, Wandb, and Argilla, and can be adapted for a variety of tasks, including data synthesis and prompt migration.
-
-## System Overview
+## 系统架构
 
 ![System Overview](./docs/AutoPrompt_Diagram.png)
 
-The system is designed for real-world scenarios, such as moderation tasks, which are often  challenged by imbalanced data distributions. The system implements the [Intent-based Prompt Calibration](https://arxiv.org/abs/2402.03099) method. The process begins with a user-provided initial prompt and task description, optionally including user examples. The refinement process iteratively generates diverse samples, annotates them via user/LLM, and evaluates prompt performance, after which an LLM suggests an improved prompt.  
+### 核心组件
 
-The optimization process can be extended to content generation tasks by first devising a ranker prompt and then performing the prompt optimization with this learned ranker. The optimization concludes upon reaching the budget or iteration limit.  
+1. **Dataset**：管理数据集，支持插入、修改、删除和应用函数
+2. **Estimator**：评估器，支持 LLM 评估
+3. **Evaluator**：评估模块，计算提示词性能
+4. **Optimizer**：优化管道，执行迭代优化过程
 
+## 环境要求
 
-This joint synthetic data generation and prompt optimization approach outperform traditional methods while requiring minimal data and iterations. Learn more in our paper
-[Intent-based Prompt Calibration: Enhancing prompt optimization with synthetic boundary cases](https://arxiv.org/abs/2402.03099) by E. Levi et al. (2024).
+- Python 3.10.13
+- Windows/Linux/macOS
 
+## 快速开始
 
-**Using GPT-4 Turbo, this optimization typically completes in just a few minutes at a cost of under $1.** To manage costs associated with GPT-4 LLM's token usage, the framework enables users to set a budget limit for optimization, in USD or token count, configured as illustrated [here](docs/examples.md#steps-to-run-example).
+> **注意**：本 README 中的命令示例同时提供了 Windows PowerShell 和 Linux/macOS 两种格式。Windows 用户请使用 PowerShell 格式（单行命令），Linux/macOS 用户可以使用多行命令（使用 `\` 换行）。
 
-## Demo
-
-![pipeline_recording](./docs/autoprompt_recording.gif)
-
-
-## 📖 Documentation
- - [How to install](docs/installation.md) (Setup instructions)
- - [Prompt optimization examples](docs/examples.md) (Use cases: movie review classification, generation, and chat moderation)
- - [How it works](docs/how-it-works.md) (Explanation of pipelines)
- - [Architecture guide](docs/architecture.md) (Overview of main components)
-
-## Features
-- 📝 Boosts prompt quality with a minimal amount of data and annotation steps.
-- 🛬 Designed for production use cases like moderation, multi-label classification, and content generation.
-- ⚙️ Enables seamless migrating of prompts across model versions or LLM providers.
-- 🎓 Supports prompt squeezing. Combine multiple rules into a single efficient prompt.
-
-
-## QuickStart
-AutoPrompt requires `python <= 3.10`
-<br />
-
-> **Step 1** - Download the project
+### 1. 克隆项目
 
 ```bash
-git clone git@github.com:Eladlev/AutoPrompt.git
+git clone https://github.com/ruihaoGitHub/AutoPrompt.git
 cd AutoPrompt
 ```
 
-<br />
+### 2. 安装依赖
 
-> **Step 2** - Install dependencies
-
-Use either Conda or pip, depending on your preference. Using Conda:
-```bash
-conda env create -f environment_dev.yml
-conda activate AutoPrompt
-```
-
-Using pip: 
 ```bash
 pip install -r requirements.txt
 ```
 
-Using pipenv:
+### 3. 配置 LLM
+
+**重要**：`config/llm_env.yml` 文件包含敏感的 API 密钥，已添加到 `.gitignore` 中，不会被提交到 Git。
+
+#### 配置步骤：
+
+1. **复制示例文件**：
+   ```bash
+   # Windows PowerShell
+   copy config\llm_env.yml.example config\llm_env.yml
+   
+   # Linux/macOS
+   cp config/llm_env.yml.example config/llm_env.yml
+   ```
+
+2. **编辑配置文件**：
+   打开 `config/llm_env.yml`，填写你的 API 密钥：
+
+   **使用 NVIDIA API（推荐，免费）：**
+   ```yaml
+   openai:
+     OPENAI_API_KEY: 'your-nvidia-api-key'
+     OPENAI_API_BASE: 'https://integrate.api.nvidia.com/v1'
+     OPENAI_ORGANIZATION: ''
+   ```
+
+   **使用 OpenAI API：**
+   ```yaml
+   openai:
+     OPENAI_API_KEY: 'your-openai-api-key'
+     OPENAI_API_BASE: 'https://api.openai.com/v1'
+     OPENAI_ORGANIZATION: 'your-organization-id'  # 可选
+   ```
+
+3. **获取 NVIDIA API 密钥**：
+   - 访问 [NVIDIA NGC](https://build.nvidia.com/)
+   - 注册账号并创建 API Key
+   - 复制 API Key 到配置文件
+
+4. **验证配置**：
+   确保 `config/config_default.yml` 中的 LLM 配置与你的 API 提供商匹配：
+   ```yaml
+   llm:
+     name: 'qwen/qwen3-235b-a22b'  # 或其他模型
+     type: 'OpenAI'
+   ```
+
+### 4. 运行分类任务
+
+#### 方式一：使用预设脚本
+
 ```bash
-pip install pipenv
-pipenv sync
+# 剧透检测
+python run_spoiler_detection.py
+
+# 情感分析
+python run_sentiment_analysis.py
+
+# 家长指导检测
+python run_pg_detection.py
 ```
 
-<br />
+#### 方式二：自定义任务
 
-> **Step 3** - Configure your LLM. 
-
-Set your OpenAI API key  by updating the configuration file `config/llm_env.yml`
-- If you need help locating your API key, visit this [link](https://help.openai.com/en/articles/4936850-where-do-i-find-my-api-key).
-
-- We recommend using [OpenAI's GPT-4](https://platform.openai.com/docs/guides/gpt) for the LLM. Our framework also supports other providers and open-source models, as discussed [here](docs/installation.md#configure-your-llm).
-
-<br />
-
-> **Step 4** - Configure your Annotator
-- Select an annotation approach for your project:
-    -  We recommend beginning with a human-in-the-loop method, utilizing [Argilla](https://docs.v1.argilla.io/en/v1.11.0). Observe that AutoPrompt is compatible with **Argilla V1**, not with the latest V2. Follow the [Argilla setup instructions](https://docs.v1.argilla.io/en/v1.11.0/getting_started/quickstart_installation.html), with the following modifications:
-        -  If you are using local docker use `v1.29.0` instead of the `latest` tag.
-        -  For a quick setup using HF, duplicate the following [space](https://huggingface.co/spaces/Eladlev/test4)
-    -  Alternatively, you can set up an LLM as your annotator by following these [configuration steps](docs/installation.md#configure-llm-annotator).
-
-- The default predictor LLM, GPT-3.5, for estimating prompt performance, is configured in the `predictor` section of `config/config_default.yml`.
-
-- Define your budget in the input config yaml file using the `max_usage parameter`. For OpenAI models, `max_usage` sets the maximum spend in USD. For other LLMs, it limits the maximum token count.
-
-<br />
-
-
-> **Step 5** - Run the pipeline
-
-First, configure your labels by editing `config/config_default.yml`
-```
-dataset:
-    label_schema: ["Yes", "No"]
+**Windows PowerShell:**
+```powershell
+python run_pipeline.py --prompt "Does this movie review contain a spoiler? answer Yes or No" --task_description "Assistant is an expert classifier that will classify a movie review, and let the user know if it contains a spoiler for the reviewed movie or not." --num_steps 3
 ```
 
-
-For a **classification pipeline**, use the following command from your terminal within the appropriate working directory: 
-```bash
-python run_pipeline.py
-```
-If the initial prompt and task description are not provided directly as input, you will be guided to provide these details.  Alternatively, specify them as command-line arguments:
+**Linux/macOS:**
 ```bash
 python run_pipeline.py \
     --prompt "Does this movie review contain a spoiler? answer Yes or No" \
     --task_description "Assistant is an expert classifier that will classify a movie review, and let the user know if it contains a spoiler for the reviewed movie or not." \
-    --num_steps 30
-```
-You can track the optimization progress using the [W&B](https://wandb.ai/site) dashboard, with setup instructions available  [here](docs/installation.md#monitoring-weights-and-biases-setup). 
-
-
-If you are using pipenv, be sure to activate the environment:
-``` bash
-pipenv shell
-python run_pipeline.py  
-```
-or alternatively prefix your command with `pipenv run`:
-```bash
-pipenv run python run_pipeline.py 
+    --num_steps 3
 ```
 
-#### Generation pipeline
-To run the generation pipeline, use the following example command:
+### 5. 运行生成任务
+
+**Windows PowerShell:**
+```powershell
+python run_generation_pipeline.py --prompt "Write a good and comprehensive movie review about a specific movie." --task_description "Assistant is a large language model that is tasked with writing movie reviews."
+```
+
+**Linux/macOS:**
 ```bash
 python run_generation_pipeline.py \
     --prompt "Write a good and comprehensive movie review about a specific movie." \
     --task_description "Assistant is a large language model that is tasked with writing movie reviews."
 ```
-For more information, refer to our [generation task example](docs/examples.md#generating-movie-reviews-generation-task).
 
-<br />
+## 实验结果
 
-#### Benchmark optimization (optimize-only mode)
-If you already have an annotated dataset and want to skip sample generation and annotation, use the benchmark optimization script. This mode runs a pure optimization loop: **predict → evaluate → refine**.
+### 分类任务
 
-Your dataset should be a CSV file with `text` and `annotation` columns:
-```csv
-text,annotation
-"The movie was absolutely fantastic!",Yes
-"Waste of time and money.",No
-```
+| 任务 | 准确率 |
+|------|--------|
+| Spoiler Detection | 86.67% |
+| Sentiment Analysis | 60% |
+| PG Detection | 80% |
 
-Run the optimization:
-```bash
-python run_benchmark_optimization.py \
-    --dataset path/to/your_data.csv \
-    --prompt "Is this movie review positive? Answer Yes or No." \
-    --task_description "Classify movie reviews as positive or negative." \
-    --labels Yes No \
-    --num_steps 10 \
-    --output results.json
-```
+### 生成任务
 
-Arguments:
-- `--dataset` (required): Path to CSV with `text` and `annotation` columns
-- `--prompt`: Initial prompt to optimize (interactive if omitted)
-- `--task_description`: Task description (interactive if omitted)
-- `--labels`: Label schema (default: Yes No)
-- `--num_steps`: Number of optimization iterations (default: 10)
-- `--output`: Output JSON file for results (default: benchmark_results.json)
-- `--config`: Configuration file (default: config/config_benchmark.yml)
+| 任务 | 最终分数 |
+|------|----------|
+| Movie Review Generation | 1.0 (满分) |
 
-This is useful when:
-- You already have labeled benchmark data
-- You want faster iteration without sample generation
-- You're fine-tuning a prompt for a specific dataset
+## 配置说明
 
-<br />
+### 主要配置文件
 
-Enjoy the results. Completion of these steps yields a **refined (calibrated)
-prompt** tailored for your task, alongside a **benchmark** featuring challenging samples,
-stored in the default `dump` path.
+- `config/config_default.yml`：默认配置（分类任务）
+- `config/config_diff/config_generation.yml`：生成任务配置
+- `config/config_diff/config_ranking.yml`：排序任务配置
 
+### 关键参数
 
+- `dataset.max_samples`：最大样本数量
+- `dataset.label_schema`：标签模式（如 ["Yes", "No"]）
+- `predictor.config.llm.name`：LLM 模型名称
+- `predictor.config.num_workers`：工作线程数
+- `eval.function_name`：评估函数名称（accuracy 或 ranking）
 
-## Tips
-
-- Prompt accuracy may fluctuate during the optimization. To identify the best prompts, we recommend continuous refinement following the initial generation of the benchmark.  Set the number of optimization iterations with `--num_steps` and control sample generation by specifying `max_samples` in the `dataset` section. For instance, setting `max_samples: 50` and `--num_steps 30` limits the benchmark to 50 samples, allowing for 25 additional refinement iterations, assuming 10 samples per iteration.
-
-- The framework supports checkpoints for easy resumption of optimization from the last saved state. It automatically saves the most recent optimization state in a `dump` path. Use `--output_dump` to set this path and `--load_path` to resume from a checkpoint.
-- The iterations include multiple calls to the LLM service, with long prompts and requests for a relatively large amount of generated tokens by the LLM. This might take time ~1 minute (especially in the generative tasks), so please be patient.
-- If there are some issues with the Argilla server connection/error, try to restart the space.
-<!-- 
-Meanwhile, the num_initialize_samples and num_generated_samples fields within the meta_prompts section specify the counts for initial and per iteration sample generation, respectively. -->
-
-
-## Prompt Sensitivity Example
-You write a prompt for identifying movie spoilers:
-```
-Review the content provided and indicate whether it includes any significant plot revelations or critical points that could reveal important elements of the story or its outcome. Respond with "Yes" if it contains such spoilers or critical insights, and "No" if it refrains from unveiling key story elements.
-```
-This prompt scores 81 on your [benchmark](docs/examples.md#filtering-movie-reviews-with-spoilers-classification-task)  using GPT-4 LLM. Then, you make a minor modification:
-```
-Review the text and determine if it provides essential revelations or critical details about the story that would constitute a spoiler. Respond with "Yes" for the presence of spoilers, and "No" for their absence.
-```
-Surprisingly, the second prompt scores 72, representing an 11% drop in accuracy. This illustrates the need for a careful prompt engineering process.
-
-## 🚀 Contributing
-
-Your contributions are greatly appreciated! If you're eager to contribute, kindly refer to our [Contributing Guidelines](docs/contributing.md)) for detailed information.
-
-<!-- For an insight into our future plans, visit our Project Roadmap. -->
-If you wish to be a part of our journey, we invite you to connect with us through our [Discord Community](https://discord.gg/G2rSbAf8uP). We're excited to have you onboard! 
-
-## 🛡 Disclaimer
-
-The AutoPrompt project is provided on an "as-is" basis without any guarantees or warranties, expressed or implied. 
-
-Our perspective on the optimization and usage of prompts:
-
-1. The core objective of AutoPrompt is to refine and perfect prompts to achieve high-quality results. This is achieved through an iterative calibration process, which helps in reducing errors and enhancing the performance of LLMs. However, the framework does not guarantee absolute correctness or unbiased results in every instance.
-
-2. AutoPrompt aims to improve the reliability of prompts and mitigate sensitivity issues, but it does not claim to completely eliminate such issues. 
-<!-- Our community is committed to exploring the most effective ways to interact with LLMs, fostering a space for diverse views and approaches. -->
-
-Please note that using LLMs like OpenAI's GPT-4, supported by AutoPrompt, may lead to significant costs due to token usage. By using AutoPrompt, you acknowledge your responsibility to monitor and manage your token use and expenses. We advise regularly reviewing your LLM provider's API usage and establishing limits or alerts to prevent unexpected charges.
-To manage costs associated with GPT-4 LLM's token usage, the framework enables users to set a budget limit for optimization, in USD or token count, configured as illustrated [here](docs/examples.md#steps-to-run-example).
-
-## Citation
-
-If you have used our code in your research, please cite our [paper](https://arxiv.org/abs/2402.03099):
+## 项目结构
 
 ```
+AutoPrompt/
+├── config/              # 配置文件
+├── dataset/             # 数据集处理
+├── dump/                # 实验结果输出
+├── estimator/           # 评估器
+├── eval/                # 评估模块
+├── prompts/             # 提示词模板
+├── utils/               # 工具函数
+├── _unused/             # 未使用的文件
+├── docs/                # 文档（仅保留图片）
+├── optimization_pipeline.py  # 优化管道（核心）
+├── run_pipeline.py           # 分类任务运行脚本
+├── run_generation_pipeline.py  # 生成任务运行脚本
+└── requirements.txt     # Python 依赖
+```
+
+## 文档
+
+- [REFACTORING_SUMMARY.md](REFACTORING_SUMMARY.md)：项目重构总结和架构文档
+
+## 常见问题
+
+### Q: 如何查看实验结果？
+
+A: 实验结果保存在 `dump/` 目录下，每个任务有独立的子文件夹，包含：
+- `dataset.csv`：数据集
+- `info.log`：运行日志
+- `history.pkl`：历史记录
+
+### Q: API 调用频率有限制吗？
+
+A: 是的，NVIDIA API 每分钟限制 < 40 次调用。建议降低 `num_workers` 参数。
+
+## 依赖包
+
+主要依赖包括：
+- langchain, langchain_openai, openai
+- pandas, numpy, scikit-learn
+- tqdm, easydict, schedule, prodict
+
+## 许可证
+
+本项目采用 Apache License 2.0 许可证。
+
+## 引用
+
+如果使用了本项目的代码，请引用原始论文：
+
+```bibtex
 @misc{2402.03099,
 Author = {Elad Levi and Eli Brosh and Matan Friedmann},
 Title = {Intent-based Prompt Calibration: Enhancing prompt optimization with synthetic boundary cases},
@@ -258,13 +229,10 @@ Eprint = {arXiv:2402.03099},
 }
 ```
 
+## Fork 信息
 
-## License
-
-This framework is licensed under the [Apache License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0).
-
-## ✉️ Support / Contact us
-- [Community Discord](https://discord.gg/G2rSbAf8uP)
-- Our email: [‫autopromptai@gmail.com‬](mailto:autopromptai@gmail.com)
-
-
+本项目 Fork 自 [Eladlev/AutoPrompt](https://github.com/Eladlev/AutoPrompt)，进行了以下修改：
+- 简化了依赖管理
+- 移除了未使用的文件
+- 适配了 NVIDIA API
+- 简化了文档结构

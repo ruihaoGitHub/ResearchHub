@@ -17,11 +17,11 @@ predictor:
     method: 'llm'
     config:
         llm:
-            name: 'gpt-4.1'
-            type: 'azure'
+            name: 'qwen/qwen3-235b-a22b'
+            type: 'OpenAI'
             model_kwargs: {"seed": 220}
         num_workers: 5
-        prompt: 'prompts/predictor_completion/prediction.prompt'
+        prompt: 'prompts/predictor_generation/prediction.prompt'
         mini_batch_size: 1
         mode: 'prediction'
 
@@ -44,8 +44,8 @@ eval:
 
 # Meta-prompt LLM for refinement (use strong model)
 llm:
-    name: 'gpt-4.1'
-    type: 'azure'
+    name: 'qwen/qwen3-235b-a22b'
+    type: 'OpenAI'
     temperature: 0.8
 
 stop_criteria:
