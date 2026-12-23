@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+{% from 'icons.html' import icon %}
+{% from 'floral.html' import blossom %}
+{% macro action(a,pid,item_id=None,local_choices={}) %}
+<details class="inline-action"><summary>{{a.title}}</summary>
+<form method="post" action="/action/{{pid}}/{{a.key}}" class="fields">
+<input type="hidden" name="csrf" value="{{u.csrf}}"><input type="hidden" name="return_home" value="1">
+{% for name,label,kind,key in a.fields %}
+{% if kind=='select' and key not in fixed and item_id is not none %}
+<input type="hidden" name="{{name}}" value="{{item_id}}">
+{% else %}
+<label>{{label}}
+{% if kind=='select' %}<select name="{{name}}" required>{% for v,txt in local_choices.get(key,fixed.get(key,[])) %}<option value="{{v}}">{{txt}}</option>{% endfor %}</select>
+{% elif kind=='textarea' %}<textarea name="{{name}}" maxlength="4000" required></textarea>
+{% else %}<input name="{{name}}" type="{{'number' if kind in ['number','decimal','optional_number'] else 'text' if kind=='optional' else kind}}" {% if kind=='decimal' %}step="0.01"{% endif %} {% if not kind.startswith('optional') %}required{% endif %} {% if name in ['capacity','order'] %}min="1"{% endif %}>{% endif %}
+</label>{% endif %}{% endfor %}
+{% if a.key=='start_execution' %}<label class="wide checkline"><input type="checkbox" name="confirm" required value="yes"><span>确认关闭当前招募。未录取的申请不能再接受。</span></label>{% endif %}
+{% if a.key=='output_claim' %}<small>成果登记后将同时提交本人贡献，待教师确认。已有成果请在详情中认领，避免重复登记。</small>{% endif %}
+{% if a.key=='publish_recruitment' %}<small>已批准的课题会同时进入招募状态，无需另行推进。</small>{% endif %}
+<button>{{'提交' if a.key in ['output_claim','midterm_quick','final_quick'] else '确认'+a.title}}</button>
+</form></details>
+{% endmacro %}
+{% macro closure(r) %}
+{% if r %}
+{% set blockers=[] %}
+{% if r.midterm_passed|int==0 %}{% set _=blockers.append('中期检查未通过') %}{% endif %}
+{% if r.open_phases|int+r.open_milestones|int+r.open_tasks|int>0 %}{% set _=blockers.append('已有研究计划尚未完成') %}{% endif %}
+{% if r.pending_claims|int>0 %}{% set _=blockers.append(r.pending_claims+' 项成果认领待确认') %}{% endif %}
+{% if r.pending_changes|int>0 %}{% set _=blockers.append(r.pending_changes+' 项变更待审批') %}{% endif %}
+{% if r.pending_expenses|int>0 %}{% set _=blockers.append(r.pending_expenses+' 项报销未处理') %}{% endif %}
+<span class="{{'closure-wait' if blockers else 'closure-ready'}}">{{'结题条件：'+blockers|join('；') if blockers else '已满足结题提交条件'}}</span>
+{% endif %}
+{% endmacro %}
+{% block content %}
+<section class="role-hero role-{{u.role}}">
+ <div class="hero-content">
+   <span class="hero-role">{{'科研管理端' if u.role=='admin' else '教师工作台' if u.role=='teacher' else '学生工作台'}}</span>
+   <h1>{{'科研培养概览' if u.role=='admin' else '我的科研工作台' if u.role=='teacher' else '我的科研空间'}}</h1>
+   <p>{{'处理必要审批，随时汇总和导出科研培养数据。' if u.role=='admin' else '集中处理申请与成果确认；日常科研仍按团队自己的方式开展。' if u.role=='teacher' else '发现科研机会，保留自己的参与记录与已确认贡献。'}}</p>
+ </div>
+ <div class="hero-flowers" aria-hidden="true">{{ blossom() }}</div>
+ <div class="hero-greeting"><span>当前用户</span><strong>{{u.name}}</strong><small>{{u.role|status}}</small></div>
+</section>
+<nav class="workbench-nav" aria-label="工作台快捷入口">
+ {% if u.role=='teacher' %}<a href="#create-project"><span class="nav-symbol">{{ icon('folder-plus') }}</span>新建课题</a><a href="#workbench-pending"><span class="nav-symbol">{{ icon('clipboard-check') }}</span>待我处理 <b>{{pending|length}}</b></a><a href="#my-projects"><span class="nav-symbol">{{ icon('folders') }}</span>我的课题</a>
+ {% elif u.role=='student' %}<a href="#research-opportunities"><span class="nav-symbol">{{ icon('search') }}</span>发现机会</a><a href="#my-portfolio"><span class="nav-symbol">{{ icon('book-open') }}</span>科研经历</a><a href="#my-outputs"><span class="nav-symbol">{{ icon('award') }}</span>成果与贡献</a><a href="#workbench-pending"><span class="nav-symbol">{{ icon('clock') }}</span>我的待办 <b>{{pending|length}}</b></a>
+ {% else %}<a href="#workbench-pending"><span class="nav-symbol">{{ icon('clipboard-check') }}</span>待审批 <b>{{pending|length}}</b></a><a href="#analysis-title"><span class="nav-symbol">{{ icon('chart-column') }}</span>分析报表</a><a href="#my-projects"><span class="nav-symbol">{{ icon('folders') }}</span>课题清单</a>{% endif %}
+</nav>
+{% if role_dashboard %}{% include 'role_dashboard.html' %}{% endif %}
+{% if notice %}<p class="notice" role="status">{{notice}}</p>{% endif %}{% if error %}<p class="error" role="alert">{{error}}</p>{% endif %}
+{% if u.role=='teacher' %}
+<details class="panel composer" id="create-project"><summary><span class="composer-plus">＋</span> 新建科研课题</summary>
+<form method="post" action="/action/0/create_quick" class="fields">
+<input type="hidden" name="csrf" value="{{u.csrf}}"><input type="hidden" name="return_home" value="1">
+<label class="wide">课题名称<input name="name" maxlength="200" required></label>
+<label class="wide">研究目标与计划<textarea name="goal" maxlength="4000" required placeholder="研究问题、目标及初步计划，可直接作为立项材料"></textarea></label>
+<label>开始日期<input type="date" name="start" required></label><label>结束日期<input type="date" name="end" required></label>
+<div class="wide quick-actions composer-buttons"><small>编号自动生成，提交后交管理部门审批。</small><button name="mode" value="0" class="quiet">保存草稿</button><button name="mode" value="1">提交立项</button></div>
+</form></details>
+{% endif %}
+{% if stats %}<div class="metrics compact">{% for label,v in [('科研课题',stats.projects),('进行中课题学生（去重）',stats.students),('课题负责人（去重）',stats.teachers),('已结题',stats.closed)] %}<div><small>{{label}}</small><strong>{{v}}</strong></div>{% endfor %}</div>{% endif %}
+<section class="panel work-section" id="workbench-pending"><div class="spread"><h2>{{'我的待办' if u.role=='student' else '待我处理'}} <small>{{pending|length}} 项</small></h2><small>仅展示当前角色相关事项</small></div>
+{% for r in pending %}<article class="work-row"><div><span class="pill">{{r.kind}}</span> <strong>{{r.project_name}}</strong> <small>#{{r.item_id}}</small><p class="detail-text">{{r.detail}}</p></div><div class="quick-actions">{% for a in r.actions %}{{action(a,r.project_id,r.item_id)}}{% endfor %}</div></article>{% else %}<p class="muted">暂无待处理事项。</p>{% endfor %}</section>
+{% if stats %}{% include 'admin_analysis.html' %}{% endif %}
+{% if u.role=='student' %}<section class="panel work-section" id="research-opportunities"><div class="spread"><h2>发现科研机会 <small>{{opportunities|length}} 项</small></h2></div>{% for r in opportunities %}<article class="work-row"><div><strong>{{r.name}}</strong><p class="muted">{{r.owner}} · 剩余 {{r.remaining}} 名额 · 截止 {{r.deadline}}</p><p>{{r.goal}}</p><p class="detail-text">{{r.description}}</p></div><details class="inline-action"><summary>申请加入</summary><form method="post" action="/action/{{r.project_id}}/apply" class="fields"><input type="hidden" name="csrf" value="{{u.csrf}}"><input type="hidden" name="return_home" value="1"><input type="hidden" name="x" value="{{r.recruit_id}}"><label class="wide">申请理由<textarea name="a" required maxlength="4000"></textarea></label><button>提交申请</button></form></details></article>{% else %}<p class="muted">暂无可申请的招募计划。</p>{% endfor %}</section>
+<section class="panel work-section" id="my-portfolio"><div class="spread"><h2>我的科研经历</h2><div class="quick-actions"><a class="quiet export" href="/export/portfolio">导出经历 CSV ↓</a><a class="quiet export" href="/export/outputs">导出已确认成果 ↓</a></div></div>{% for r in portfolio %}{% if not r.left_at %}<details class="project-inline" data-project="{{r.project_id}}"><summary><span><strong>{{r.name}}</strong><span class="summary-meta">{{r.owner}} · 加入 {{r.joined[:10]}} · {{r.confirmed_outputs}} 项已确认成果</span></span><span class="pill">{{r.status|status}}</span></summary><div class="project-body"><p class="muted">展开后加载课题详情…</p><a class="link" href="/project/{{r.project_id}}">独立详情页（备用）</a></div></details>{% if r.status=="executing" %}<div class="project-shortcuts"><div class="quick-actions">{{action(ops.output_claim,r.project_id)}}{% if claimable.get(r.project_id) %}{{action(ops.claim,r.project_id,local_choices={'outputs':claimable[r.project_id]})}}{% endif %}</div></div>{% endif %}{% else %}<article class="work-row"><div><strong>{{r.name}}</strong><p class="muted">{{r.owner}} · 加入 {{r.joined[:10]}} · 退出 {{r.left_at[:10]}} · {{r.confirmed_outputs}} 项已确认成果</p></div><span class="pill">已退出</span></article>{% endif %}{% else %}<p class="muted">还没有参与记录；可以先申请科研机会。</p>{% endfor %}<div class="student-results" id="my-outputs"><h3>我的成果与贡献</h3>{% if not outputs and not claim_status %}<p class="muted">暂无成果记录。参与执行中的课题后，可以登记成果并申请教师确认。</p>{% endif %}
+{% for o in outputs %}<div class="result-line"><div><strong>{{o.title}}</strong><small>{{o.project_name}} · {{o.contribution}}</small></div><span class="pill result-approved">已确认</span></div>{% endfor %}
+{% for o in claim_status %}<div class="result-line"><div><strong>{{o.title}}</strong><small>{{o.project_name}} · {{o.contribution}}</small>{% if o.comment and o.status=='rejected' %}<small>审核意见：{{o.comment}}</small>{% endif %}</div><span class="pill {{'result-pending' if o.status=='pending' else 'result-rejected'}}">{{'待教师确认' if o.status=='pending' else '已退回'}}</span></div>{% endfor %}
+</div><details class="sub-details"><summary>我的申请与邀请记录（{{history|length}}）</summary>{% for r in history %}<div class="spread work-row"><span>{{r.name}} · {{r.kind}} · {{r.time[:10]}}</span><span class="pill">{{'招募结束 · 未确认' if r.status=='pending' and r.project_status!='recruiting' else r.status|status}}</span>{% if r.kind=="申请" and r.status=="pending" and r.project_status=="recruiting" %}{{action(ops.withdraw_application,r.project_id,r.item_id)}}{% endif %}</div>{% else %}<p class="muted">暂无记录。</p>{% endfor %}</details></section>{% endif %}
+{% if u.role!='student' %}<section class="panel work-section" id="my-projects"><div class="spread"><h2>{{'课题清单' if u.role=='admin' else '我的课题'}} <small>{{projects|length}} / {{all_projects|length}}</small></h2>{% if u.role!='student' %}<a class="quiet export" href="/export/projects?q={{q|urlencode}}&amp;status={{selected_status|urlencode}}">导出当前筛选 CSV ↓</a>{% endif %}</div><form method="get" class="filterbar"><label>搜索课题<input name="q" value="{{q}}" placeholder="名称、编号或负责人"></label><label>状态<select name="status"><option value="">全部状态</option>{% for st in statuses %}<option value="{{st}}" {% if st==selected_status %}selected{% endif %}>{{st|status}}</option>{% endfor %}</select></label><button>筛选</button><a class="link" href="/">清除</a></form>
+{% for p in projects %}<details class="project-inline" data-project="{{p.id}}"><summary><span><small>{{p.code}}</small> <strong>{{p.name}}</strong><span class="summary-meta">{{p.owner}} · {{p.members}} 人 · {{p.outputs}} 项成果 · 截止 {{p.end}}</span></span><span class="pill">{{p.status|status}}</span></summary><div class="project-body"><p class="muted">展开后加载课题详情…</p><a class="link" href="/project/{{p.id}}">独立详情页（备用）</a></div></details>{% if u.role=='teacher' and p.owner_id==u.id %}
+{% set r=readiness.get(p.id) %}
+{% if p.status in ['draft','approved','recruiting','executing'] %}
+<div class="project-shortcuts"><div>
+{% if p.status=='draft' %}<small>草稿尚未提交审批</small>
+{% elif p.status=='approved' %}<small>立项通过，可以发布招募</small>
+{% elif p.status=='recruiting' %}<small>有合适学生后即可开始研究</small>
+{% elif p.status=='executing' %}{{closure(r)}}{% endif %}
+</div><div class="quick-actions">
+{% if p.status=='draft' %}{{action(ops.proposal,p.id)}}
+{% elif p.status=='approved' %}{{action(ops.publish_recruitment,p.id)}}
+{% elif p.status=='recruiting' %}{{action(ops.start_execution,p.id)}}
+{% elif p.status=='executing' %}
+{% if r and r.midterm_passed|int==0 and review_states.get(p.id,{}).get('midterm_pending','0')!='1' %}{{action(ops.midterm_quick,p.id)}}{% endif %}
+{% if r and r.midterm_passed|int==1 and r.open_phases|int+r.open_milestones|int+r.open_tasks|int+r.pending_claims|int+r.pending_changes|int+r.pending_expenses|int==0 %}{{action(ops.final_quick,p.id)}}{% endif %}
+{% endif %}
+</div></div>{% endif %}{% endif %}{% else %}<p class="muted">暂无符合条件的课题。</p>{% endfor %}</section>{% endif %}
+{% if u.role!='student' %}<details class="panel work-section"><summary>师生合作网络 · {{coop|length}} 组</summary>{% for r in coop %}<div class="edge"><span>{{r.teacher}}</span><i style="--n:{{r.count|int}}"></i><b>{{r.count}}</b><span>{{r.student}}</span></div>{% else %}<p class="muted">暂无合作关系。</p>{% endfor %}</details>{% endif %}
+<script src="/static/workbench.js" defer></script>
+{% endblock %}

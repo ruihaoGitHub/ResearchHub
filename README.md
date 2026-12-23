@@ -1,238 +1,116 @@
-# AutoPrompt
+# 师生合作科研课题管理系统
 
-[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+面向本科科研培养的轻量化管理工具：将课题立项、招募申请、成果认领、科研过程和结题审核组织为可追踪的记录，不替代师生日常交流。
 
-AutoPrompt 是一个基于意图的提示词校准框架，通过迭代生成合成的边界案例并优化提示词来自动提升提示词质量。
+**复杂性留给数据库，便利性留给用户。**
 
-本项目是 [Eladlev/AutoPrompt](https://github.com/Eladlev/AutoPrompt) 的 Fork 版本，进行了简化和适配。
+- 教师：创建和提交课题、招募学生、确认申请与成果、提交中期和结题报告。
+- 学生：发现科研机会、申请加入、查看自己的科研经历及已确认的贡献。
+- 科研管理部门：必要审批、科研统计可视化、经费与期限分析、CSV 导出。
+- 统一风格：楷体、本地离线资源、原创淡粉花枝、响应式单页工作台。
 
-## 项目特点
+## 快速部署（推荐 Docker）
 
-- **自动化优化**：通过迭代生成挑战性样本并优化提示词
-- **支持分类和生成任务**：适用于分类任务和生成任务
-- **最小化标注**：使用 LLM 作为标注器，减少人工标注工作
-- **模块化设计**：核心组件可独立使用，易于扩展
+适用于已经安装并启动 Docker Desktop 或 Docker Engine + Compose v2 的 Windows、macOS、Linux 机器。首次构建需网络以拉取镜像、安装依赖；之后可以复用镜像与数据卷。
 
-## 系统架构
+1. 克隆本仓库，并在仓库根目录打开终端。
+2. 生成当前安装独有的本地数据库密码（Python 3.10+）：
 
-![System Overview](./docs/AutoPrompt_Diagram.png)
-
-### 核心组件
-
-1. **Dataset**：管理数据集，支持插入、修改、删除和应用函数
-2. **Estimator**：评估器，支持 LLM 评估
-3. **Evaluator**：评估模块，计算提示词性能
-4. **Optimizer**：优化管道，执行迭代优化过程
-
-## 环境要求
-
-- Python 3.10.13
-- Windows/Linux/macOS
-
-## 快速开始
-
-> **注意**：本 README 中的命令示例同时提供了 Windows PowerShell 和 Linux/macOS 两种格式。Windows 用户请使用 PowerShell 格式（单行命令），Linux/macOS 用户可以使用多行命令（使用 `\` 换行）。
-
-### 1. 克隆项目
-
-```bash
-git clone https://github.com/ruihaoGitHub/AutoPrompt.git
-cd AutoPrompt
-```
-
-### 2. 安装依赖
-
-```bash
-pip install -r requirements.txt
-```
-
-### 3. 配置 LLM
-
-**重要**：`config/llm_env.yml` 文件包含敏感的 API 密钥，已添加到 `.gitignore` 中，不会被提交到 Git。
-
-#### 配置步骤：
-
-1. **复制示例文件**：
    ```bash
-   # Windows PowerShell
-   copy config\llm_env.yml.example config\llm_env.yml
-   
-   # Linux/macOS
-   cp config/llm_env.yml.example config/llm_env.yml
+   python deploy/prepare.py
    ```
 
-2. **编辑配置文件**：
-   打开 `config/llm_env.yml`，填写你的 API 密钥：
+   某些 macOS/Linux 机器命令为 `python3 deploy/prepare.py`。此命令只在首次创建被 Git 忽略的 `.env`，不会覆盖或打印密码。请保留它，不要发给他人。
 
-   **使用 NVIDIA API（推荐，免费）：**
-   ```yaml
-   openai:
-     OPENAI_API_KEY: 'your-nvidia-api-key'
-     OPENAI_API_BASE: 'https://integrate.api.nvidia.com/v1'
-     OPENAI_ORGANIZATION: ''
+3. 启动并等待 MySQL 自动初始化、Web 服务健康检查：
+
+   ```bash
+   docker compose up -d --build --wait
    ```
 
-   **使用 OpenAI API：**
-   ```yaml
-   openai:
-     OPENAI_API_KEY: 'your-openai-api-key'
-     OPENAI_API_BASE: 'https://api.openai.com/v1'
-     OPENAI_ORGANIZATION: 'your-organization-id'  # 可选
-   ```
+4. 打开浏览器 **http://127.0.0.1:8765/**。如果端口冲突，修改本地 `.env` 中的 `IEEE_PORT` 后再次启动（无需改数据库）。
 
-3. **获取 NVIDIA API 密钥**：
-   - 访问 [NVIDIA NGC](https://build.nvidia.com/)
-   - 注册账号并创建 API Key
-   - 复制 API Key 到配置文件
+   | 角色 | 账号 | 演示密码 |
+   | --- | --- | --- |
+   | 管理员 | admin | Demo2026! |
+   | 教师 | teacher / teacher_b | Demo2026! |
+   | 学生 | student_a / student_b / student_c | Demo2026! |
 
-4. **验证配置**：
-   确保 `config/config_default.yml` 中的 LLM 配置与你的 API 提供商匹配：
-   ```yaml
-   llm:
-     name: 'qwen/qwen3-235b-a22b'  # 或其他模型
-     type: 'OpenAI'
-   ```
+所有账号、课题、学生与统计均为合成演示数据。默认仅监听本机回环地址，不映射数据库端口。**这是课程评阅部署方案；请勿使用公开演示账号、个人真实数据或直接暴露到公网。**
 
-### 4. 运行分类任务
-
-#### 方式一：使用预设脚本
+常用命令：
 
 ```bash
-# 剧透检测
-python run_spoiler_detection.py
-
-# 情感分析
-python run_sentiment_analysis.py
-
-# 家长指导检测
-python run_pg_detection.py
+docker compose ps
+docker compose logs --tail 100
+docker compose stop
+docker compose start
+docker compose down
 ```
 
-#### 方式二：自定义任务
+停止或移除容器不会删除命名数据卷。不要执行 `docker compose down -v`，除非明确想销毁整个演示数据库。首次初始化失败时先检查 `docker compose logs db`，不要盲目删除卷。不得把不同安装的 `.env` 与旧数据卷混用。
 
-**Windows PowerShell:**
+**部署结构：**
+
+```mermaid
+flowchart LR
+  B[本机浏览器] -->|HTTP 127.0.0.1:8765| W[FastAPI + Jinja2]
+  W -->|低权限 MySQL 客户端| D[(MySQL 8.0.46)]
+  D --> V[(持久化数据卷)]
+```
+
+初始化阶段按 `database/01_schema.sql`、`02*.sql`、`03_demo.sql`、`04_showcase.sql` 顺序执行。应用容器不拥有 root 数据库密码，数据库应用账号仅获 SELECT 和指定业务存储过程的 EXECUTE 权限。SQL 文件是物理实现依据，包含基础实体、主外键、约束、触发器、视图与事务过程。
+
+## 不使用 Docker：本机 MySQL + Python
+
+若电脑已安装 MySQL 8.0 和 Python 3.10+，使用原本的 Windows 启动方式也可以。请先将 MySQL 的 bin 加入 PATH，并创建本地管理员登录路径：
+
 ```powershell
-python run_pipeline.py --prompt "Does this movie review contain a spoiler? answer Yes or No" --task_description "Assistant is an expert classifier that will classify a movie review, and let the user know if it contains a spoiler for the reviewed movie or not." --num_steps 3
+mysql_config_editor set --login-path=lab_admin --host=localhost --user=root --password
 ```
 
-**Linux/macOS:**
-```bash
-python run_pipeline.py \
-    --prompt "Does this movie review contain a spoiler? answer Yes or No" \
-    --task_description "Assistant is an expert classifier that will classify a movie review, and let the user know if it contains a spoiler for the reviewed movie or not." \
-    --num_steps 3
-```
+然后双击 `start_windows.cmd`。或者手动执行：
 
-### 5. 运行生成任务
-
-**Windows PowerShell:**
 ```powershell
-python run_generation_pipeline.py --prompt "Write a good and comprehensive movie review about a specific movie." --task_description "Assistant is a large language model that is tasked with writing movie reviews."
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe setup_demo.py --showcase
+.\.venv\Scripts\python.exe run_demo.py
 ```
 
-**Linux/macOS:**
+macOS/Linux 使用 `source .venv/bin/activate` 后执行 Python 命令。初始化会创建独立演示库 `ieee_web_v08` 和随机密码的应用账号；发现已有同名数据库或配置会中止，不会覆盖旧数据。成功后再次启动只执行 `run_demo.py`，不必重复初始化。若旧版本已有演示数据，请先备份；本版不执行旧库自动迁移。
+
+## 数据库设计资料
+
+- [概念模型总览](docs/CDM_overview.svg) / [全图](docs/CDM_full.svg)
+- [CDM 设计说明](docs/02_CDM_spec.md)
+- [LDM 评审](docs/03_LDM_review.md)
+- [物理数据字典](docs/physical_data_dictionary.md)
+- [模型与实际 SQL 差异](models/IMPLEMENTATION_DELTA.md)
+- [需求分析](docs/requirements_v0.1.md)
+
+已有课程设计原始文件中包含原电脑的身份元数据，公开候选包仅保留设计导出、文档与部署所需 SQL；原生 PowerDesigner 文件和正式报告单独交付。
+
+## 测试与验证
+
 ```bash
-python run_generation_pipeline.py \
-    --prompt "Write a good and comprehensive movie review about a specific movie." \
-    --task_description "Assistant is a large language model that is tasked with writing movie reviews."
+python -m pip install -r requirements-test.txt
+python tests/test_v08_mock.py
+python tests/test_v09_dashboard.py
+python tests/test_live_visuals.py
 ```
 
-## 实验结果
+上面是模板、角色范围、业务分发及查询逻辑的本地回归检查，模拟写入并不代表真实数据库测试。服务启动后，运行 `python tests/smoke_deployment.py` 检查三角色真实 HTTP 登录和健康端点。使用另一端口时设置 `IEEE_BASE_URL`。
 
-### 分类任务
+`tests/test_v08_mysql.py` 会写入课题、申请及成果，**只能用于全新可丢弃演示库**。GitHub Actions 的部署工作流将尝试在独立数据卷上构建、启动并进行真实 HTTP 检查；工作流运行结果应作为发布后的独立验收证据。
 
-| 任务 | 准确率 |
-|------|--------|
-| Spoiler Detection | 86.67% |
-| Sentiment Analysis | 60% |
-| PG Detection | 80% |
+当前发布候选在本次环境已通过本地模板/模拟回归检查。MySQL 8.0.46 解包并初始化成功，但服务器启动时环境禁止建立 UNIX socket；本环境也没有 Docker，因此尚未验证 Compose 容器的端到端运行。详见 [本次验证](docs/VALIDATION_V011.md)。
 
-### 生成任务
+## 资源与安全边界
 
-| 任务 | 最终分数 |
-|------|----------|
-| Movie Review Generation | 1.0 (满分) |
+- 图标来自 Lucide，许可证见 [static/icons/LICENSE.txt](static/icons/LICENSE.txt)；花枝为本项目原有 CSS 绘制素材，无外部服务。
+- 自带 [霞鹜文楷](static/fonts/README.md) 开放字体（SIL OFL 1.1），无需 CDN。
+- 不提交 `.env`、数据库配置、虚拟环境、真实数据、录制素材或个人报告。
+- 本应用采用单进程内存会话、演示角色及密码，适用于本机课程展示。正式校园环境必须另行实现真实身份管理、认证与权限审计、HTTPS、备份、部署监控、密码重置和数据保护等。
+- 项目代码的公开许可待作者决定；第三方资源各自遵循其原有授权。
 
-## 配置说明
-
-### 主要配置文件
-
-- `config/config_default.yml`：默认配置（分类任务）
-- `config/config_diff/config_generation.yml`：生成任务配置
-- `config/config_diff/config_ranking.yml`：排序任务配置
-
-### 关键参数
-
-- `dataset.max_samples`：最大样本数量
-- `dataset.label_schema`：标签模式（如 ["Yes", "No"]）
-- `predictor.config.llm.name`：LLM 模型名称
-- `predictor.config.num_workers`：工作线程数
-- `eval.function_name`：评估函数名称（accuracy 或 ranking）
-
-## 项目结构
-
-```
-AutoPrompt/
-├── config/              # 配置文件
-├── dataset/             # 数据集处理
-├── dump/                # 实验结果输出
-├── estimator/           # 评估器
-├── eval/                # 评估模块
-├── prompts/             # 提示词模板
-├── utils/               # 工具函数
-├── _unused/             # 未使用的文件
-├── docs/                # 文档（仅保留图片）
-├── optimization_pipeline.py  # 优化管道（核心）
-├── run_pipeline.py           # 分类任务运行脚本
-├── run_generation_pipeline.py  # 生成任务运行脚本
-└── requirements.txt     # Python 依赖
-```
-
-## 文档
-
-- [REFACTORING_SUMMARY.md](REFACTORING_SUMMARY.md)：项目重构总结和架构文档
-
-## 常见问题
-
-### Q: 如何查看实验结果？
-
-A: 实验结果保存在 `dump/` 目录下，每个任务有独立的子文件夹，包含：
-- `dataset.csv`：数据集
-- `info.log`：运行日志
-- `history.pkl`：历史记录
-
-### Q: API 调用频率有限制吗？
-
-A: 是的，NVIDIA API 每分钟限制 < 40 次调用。建议降低 `num_workers` 参数。
-
-## 依赖包
-
-主要依赖包括：
-- langchain, langchain_openai, openai
-- pandas, numpy, scikit-learn
-- tqdm, easydict, schedule, prodict
-
-## 许可证
-
-本项目采用 Apache License 2.0 许可证。
-
-## 引用
-
-如果使用了本项目的代码，请引用原始论文：
-
-```bibtex
-@misc{2402.03099,
-Author = {Elad Levi and Eli Brosh and Matan Friedmann},
-Title = {Intent-based Prompt Calibration: Enhancing prompt optimization with synthetic boundary cases},
-Year = {2024},
-Eprint = {arXiv:2402.03099},
-}
-```
-
-## Fork 信息
-
-本项目 Fork 自 [Eladlev/AutoPrompt](https://github.com/Eladlev/AutoPrompt)，进行了以下修改：
-- 简化了依赖管理
-- 移除了未使用的文件
-- 适配了 NVIDIA API
-- 简化了文档结构

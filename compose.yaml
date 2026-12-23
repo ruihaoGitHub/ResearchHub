@@ -1,0 +1,39 @@
+services:
+  db:
+    image: mysql:8.0.46
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Run python deploy/prepare.py first}
+      MYSQL_ROOT_HOST: localhost
+      MYSQL_DATABASE: ieee_web_v08
+      IEEE_APP_PASSWORD: ${IEEE_APP_PASSWORD:?Run python deploy/prepare.py first}
+    volumes:
+      - research_data:/var/lib/mysql
+      - ./database:/course-sql:ro
+      - ./deploy/db-init.sh:/docker-entrypoint-initdb.d/01-course.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$IEEE_APP_PASSWORD\" mysql --protocol=TCP -h 127.0.0.1 -u ieee_demo_app ieee_web_v08 -Nse 'SELECT COUNT(*) FROM v_project_overview' >/dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    restart: unless-stopped
+  web:
+    build: .
+    environment:
+      IEEE_DB: ieee_web_v08
+      IEEE_APP_PASSWORD: ${IEEE_APP_PASSWORD:?Run python deploy/prepare.py first}
+      IEEE_MYSQL_COMMAND: mysql --defaults-file=/tmp/app-db.cnf
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${IEEE_PORT:-8765}:8765"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/healthz', timeout=5).read()"]
+      interval: 10s
+      timeout: 8s
+      retries: 6
+    restart: unless-stopped
+volumes:
+  research_data:

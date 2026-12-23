@@ -1,0 +1,28 @@
+name: Deployment smoke test
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python deploy/prepare.py
+      - run: docker compose up -d --build --wait --wait-timeout 240
+      - run: python tests/smoke_deployment.py
+      - name: Transactional lifecycle integration (disposable database)
+        run: |
+          docker compose exec -T -u root web python -m pip install httpx==0.28.1
+          docker compose exec -T -u root web mkdir -p /app/tests
+          docker compose cp tests/test_v08_mysql.py web:/app/tests/test_v08_mysql.py
+          docker compose exec -T web python /app/tests/test_v08_mysql.py
+      - if: failure()
+        run: docker compose logs --tail 100
+      - if: always()
+        run: docker compose down --volumes

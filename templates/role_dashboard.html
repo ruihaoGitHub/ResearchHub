@@ -1,0 +1,30 @@
+{% from 'icons.html' import icon %}
+<div class="personal-dashboard" aria-label="个人科研概览">
+  <div class="personal-metrics">
+    {% for title,value,note,kind in role_dashboard.metrics %}
+      <div class="metric-card metric-{{kind}}">
+        <div class="metric-heading"><span class="metric-label">{{title}}</span><span class="metric-icon">{{ icon({'projects':'folders','active':'activity','pending':'clock','outputs':'award'}[kind]) }}</span></div><strong>{{value}}</strong><small>{{note}}</small>
+      </div>
+    {% endfor %}
+  </div>
+  <div class="personal-charts">
+    <section class="panel role-chart" aria-labelledby="role-distribution-title">
+      <h2 id="role-distribution-title">{{role_dashboard.distribution_title}}</h2>
+      <div class="donut-layout">
+        <div class="analysis-donut role-donut" style="background:conic-gradient({{role_dashboard.distribution.gradient}})" aria-hidden="true"><div><strong>{{role_dashboard.distribution.total}}</strong><small>{{role_dashboard.center_label}}</small></div></div>
+        <div class="analysis-legend role-legend">{% for item in role_dashboard.distribution.legend %}<div><i style="background:{{item.color}}"></i><span>{{item.label}}</span><b>{{item.count}}</b></div>{% endfor %}</div>
+      </div>
+    </section>
+    <section class="panel role-chart" aria-labelledby="personal-bars-title">
+      <h2 id="personal-bars-title">{{role_dashboard.bars_title}}</h2>
+      <div class="analysis-bars personal-bars">
+      {% for row in role_dashboard.bars %}
+        <div><div class="spread"><span>{{row.label}}</span><b>{{row.count}} 项</b></div><div class="analysis-track"><i style="width:{{row.width}}%"></i></div></div>
+      {% else %}
+        <p class="muted chart-empty">暂无可统计的成果。</p>
+      {% endfor %}
+      </div>
+      <p class="chart-note">{{role_dashboard.bars_note}}</p>
+    </section>
+  </div>
+</div>

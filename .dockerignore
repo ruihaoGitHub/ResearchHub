@@ -1,0 +1,14 @@
+.git
+.github
+.env
+.env.*
+*.cnf
+.venv
+__pycache__
+tests
+docs
+models
+recording_kit
+preview
+*.mp4
+*.zip

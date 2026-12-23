@@ -1,0 +1,1702 @@
+{
+  "entities": [
+    {
+      "code": "user_account",
+      "name": "用户账号",
+      "module": "用户",
+      "attributes": [
+        {
+          "code": "user_id",
+          "name": "用户编号",
+          "type": "Integer",
+          "required": true,
+          "primary": true
+        },
+        {
+          "code": "login_name",
+          "name": "登录名",
+          "type": "V80",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "password_hash",
+          "name": "密码摘要",
+          "type": "V255",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "display_name",
+          "name": "姓名",
+          "type": "V80",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "system_role",
+          "name": "系统角色",
+          "type": "V20",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "account_status",
+          "name": "账号状态",
+          "type": "V20",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "email",
+          "name": "电子邮箱",
+          "type": "V160",
+          "required": false,
+          "primary": false
+        },
+        {
+          "code": "created_at",
+          "name": "创建时间",
+          "type": "Timestamp",
+          "required": true,
+          "primary": false
+        }
+      ],
+      "alternate_identifier": [
+        "login_name"
+      ]
+    },
+    {
+      "code": "student_profile",
+      "name": "学生档案",
+      "module": "用户",
+      "attributes": [
+        {
+          "code": "student_id",
+          "name": "学生编号",
+          "type": "Integer",
+          "required": true,
+          "primary": true
+        },
+        {
+          "code": "student_no",
+          "name": "学号",
+          "type": "V30",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "class_name",
+          "name": "班级",
+          "type": "V80",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "major",
+          "name": "专业",
+          "type": "V80",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "research_interest",
+          "name": "研究兴趣",
+          "type": "Text",
+          "required": false,
+          "primary": false
+        }
+      ],
+      "alternate_identifier": [
+        "student_no"
+      ]
+    },
+    {
+      "code": "teacher_profile",
+      "name": "教师档案",
+      "module": "用户",
+      "attributes": [
+        {
+          "code": "teacher_id",
+          "name": "教师编号",
+          "type": "Integer",
+          "required": true,
+          "primary": true
+        },
+        {
+          "code": "employee_no",
+          "name": "工号",
+          "type": "V30",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "academic_title",
+          "name": "职称",
+          "type": "V80",
+          "required": false,
+          "primary": false
+        },
+        {
+          "code": "department",
+          "name": "所属单位",
+          "type": "V100",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "research_direction",
+          "name": "研究方向",
+          "type": "Text",
+          "required": false,
+          "primary": false
+        }
+      ],
+      "alternate_identifier": [
+        "employee_no"
+      ]
+    },
+    {
+      "code": "research_project",
+      "name": "科研课题",
+      "module": "课题",
+      "attributes": [
+        {
+          "code": "project_id",
+          "name": "课题内部编号",
+          "type": "Integer",
+          "required": true,
+          "primary": true
+        },
+        {
+          "code": "project_no",
+          "name": "课题业务编号",
+          "type": "V30",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "project_name",
+          "name": "课题名称",
+          "type": "V200",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "objective",
+          "name": "研究目标",
+          "type": "Text",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "start_date",
+          "name": "开始日期",
+          "type": "Date",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "end_date",
+          "name": "结束日期",
+          "type": "Date",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "project_status",
+          "name": "课题状态",
+          "type": "V30",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "created_at",
+          "name": "课题创建时间",
+          "type": "Timestamp",
+          "required": true,
+          "primary": false
+        }
+      ],
+      "alternate_identifier": [
+        "project_no"
+      ]
+    },
+    {
+      "code": "project_proposal",
+      "name": "立项申报",
+      "module": "课题",
+      "attributes": [
+        {
+          "code": "proposal_id",
+          "name": "申报编号",
+          "type": "Integer",
+          "required": true,
+          "primary": true
+        },
+        {
+          "code": "version_no",
+          "name": "申报版本",
+          "type": "Integer",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "title_snapshot",
+          "name": "申报名称快照",
+          "type": "V200",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "objective_snapshot",
+          "name": "申报目标快照",
+          "type": "Text",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "start_snapshot",
+          "name": "申报开始日期",
+          "type": "Date",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "end_snapshot",
+          "name": "申报结束日期",
+          "type": "Date",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "materials",
+          "name": "申报材料",
+          "type": "Text",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "submitted_at",
+          "name": "提交时间",
+          "type": "Timestamp",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "review_status",
+          "name": "审核状态",
+          "type": "V20",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "reviewed_at",
+          "name": "审核时间",
+          "type": "Timestamp",
+          "required": false,
+          "primary": false
+        },
+        {
+          "code": "review_comment",
+          "name": "审核意见",
+          "type": "Text",
+          "required": false,
+          "primary": false
+        }
+      ]
+    },
+    {
+      "code": "recruitment",
+      "name": "招募计划",
+      "module": "双选",
+      "attributes": [
+        {
+          "code": "recruitment_id",
+          "name": "招募编号",
+          "type": "Integer",
+          "required": true,
+          "primary": true
+        },
+        {
+          "code": "description",
+          "name": "招募要求",
+          "type": "Text",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "capacity",
+          "name": "名额",
+          "type": "Integer",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "opens_at",
+          "name": "开放时间",
+          "type": "Timestamp",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "closes_at",
+          "name": "截止时间",
+          "type": "Timestamp",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "recruitment_status",
+          "name": "招募状态",
+          "type": "V20",
+          "required": true,
+          "primary": false
+        }
+      ]
+    },
+    {
+      "code": "student_application",
+      "name": "学生申请",
+      "module": "双选",
+      "attributes": [
+        {
+          "code": "application_id",
+          "name": "申请编号",
+          "type": "Integer",
+          "required": true,
+          "primary": true
+        },
+        {
+          "code": "motivation",
+          "name": "申请理由",
+          "type": "Text",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "submitted_at",
+          "name": "申请时间",
+          "type": "Timestamp",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "application_status",
+          "name": "申请状态",
+          "type": "V20",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "decided_at",
+          "name": "处理时间",
+          "type": "Timestamp",
+          "required": false,
+          "primary": false
+        },
+        {
+          "code": "decision_comment",
+          "name": "处理意见",
+          "type": "Text",
+          "required": false,
+          "primary": false
+        }
+      ]
+    },
+    {
+      "code": "teacher_invitation",
+      "name": "教师邀请",
+      "module": "双选",
+      "attributes": [
+        {
+          "code": "invitation_id",
+          "name": "邀请编号",
+          "type": "Integer",
+          "required": true,
+          "primary": true
+        },
+        {
+          "code": "message",
+          "name": "邀请说明",
+          "type": "Text",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "invited_at",
+          "name": "邀请时间",
+          "type": "Timestamp",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "invitation_status",
+          "name": "邀请状态",
+          "type": "V20",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "responded_at",
+          "name": "回复时间",
+          "type": "Timestamp",
+          "required": false,
+          "primary": false
+        }
+      ]
+    },
+    {
+      "code": "project_member",
+      "name": "课题成员",
+      "module": "双选",
+      "attributes": [
+        {
+          "code": "member_id",
+          "name": "成员编号",
+          "type": "Integer",
+          "required": true,
+          "primary": true
+        },
+        {
+          "code": "member_role",
+          "name": "课题角色",
+          "type": "V20",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "joined_at",
+          "name": "加入时间",
+          "type": "Timestamp",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "left_at",
+          "name": "退出时间",
+          "type": "Timestamp",
+          "required": false,
+          "primary": false
+        },
+        {
+          "code": "join_source",
+          "name": "加入来源",
+          "type": "V20",
+          "required": true,
+          "primary": false
+        }
+      ]
+    },
+    {
+      "code": "research_phase",
+      "name": "研究阶段",
+      "module": "进度",
+      "attributes": [
+        {
+          "code": "phase_id",
+          "name": "阶段编号",
+          "type": "Integer",
+          "required": true,
+          "primary": true
+        },
+        {
+          "code": "phase_name",
+          "name": "阶段名称",
+          "type": "V120",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "sequence_no",
+          "name": "阶段序号",
+          "type": "Integer",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "planned_start",
+          "name": "计划开始日期",
+          "type": "Date",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "planned_end",
+          "name": "计划结束日期",
+          "type": "Date",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "phase_status",
+          "name": "阶段状态",
+          "type": "V20",
+          "required": true,
+          "primary": false
+        }
+      ]
+    },
+    {
+      "code": "milestone",
+      "name": "里程碑",
+      "module": "进度",
+      "attributes": [
+        {
+          "code": "milestone_id",
+          "name": "里程碑编号",
+          "type": "Integer",
+          "required": true,
+          "primary": true
+        },
+        {
+          "code": "milestone_name",
+          "name": "里程碑名称",
+          "type": "V120",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "due_date",
+          "name": "里程碑截止日期",
+          "type": "Date",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "acceptance_criteria",
+          "name": "验收标准",
+          "type": "Text",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "milestone_status",
+          "name": "里程碑状态",
+          "type": "V20",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "completed_at",
+          "name": "里程碑完成时间",
+          "type": "Timestamp",
+          "required": false,
+          "primary": false
+        }
+      ]
+    },
+    {
+      "code": "research_task",
+      "name": "科研任务",
+      "module": "进度",
+      "attributes": [
+        {
+          "code": "task_id",
+          "name": "任务编号",
+          "type": "Integer",
+          "required": true,
+          "primary": true
+        },
+        {
+          "code": "task_name",
+          "name": "任务名称",
+          "type": "V120",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "task_description",
+          "name": "任务说明",
+          "type": "Text",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "due_date",
+          "name": "任务截止日期",
+          "type": "Date",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "task_status",
+          "name": "任务状态",
+          "type": "V20",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "completed_at",
+          "name": "任务完成时间",
+          "type": "Timestamp",
+          "required": false,
+          "primary": false
+        }
+      ]
+    },
+    {
+      "code": "task_assignment",
+      "name": "任务分工",
+      "module": "进度",
+      "attributes": [
+        {
+          "code": "assignment_id",
+          "name": "分工编号",
+          "type": "Integer",
+          "required": true,
+          "primary": true
+        },
+        {
+          "code": "responsibility",
+          "name": "具体职责",
+          "type": "Text",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "assigned_at",
+          "name": "分配时间",
+          "type": "Timestamp",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "ended_at",
+          "name": "分工结束时间",
+          "type": "Timestamp",
+          "required": false,
+          "primary": false
+        }
+      ]
+    },
+    {
+      "code": "progress_log",
+      "name": "进度记录",
+      "module": "进度",
+      "attributes": [
+        {
+          "code": "progress_id",
+          "name": "进度编号",
+          "type": "Integer",
+          "required": true,
+          "primary": true
+        },
+        {
+          "code": "progress_percent",
+          "name": "完成百分比",
+          "type": "Integer",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "progress_note",
+          "name": "进展说明",
+          "type": "Text",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "logged_at",
+          "name": "记录时间",
+          "type": "Timestamp",
+          "required": true,
+          "primary": false
+        }
+      ]
+    },
+    {
+      "code": "project_budget",
+      "name": "经费预算",
+      "module": "经费",
+      "attributes": [
+        {
+          "code": "budget_id",
+          "name": "预算编号",
+          "type": "Integer",
+          "required": true,
+          "primary": true
+        },
+        {
+          "code": "budget_description",
+          "name": "预算说明",
+          "type": "Text",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "budget_status",
+          "name": "预算状态",
+          "type": "V20",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "created_at",
+          "name": "预算创建时间",
+          "type": "Timestamp",
+          "required": true,
+          "primary": false
+        }
+      ]
+    },
+    {
+      "code": "budget_item",
+      "name": "预算科目",
+      "module": "经费",
+      "attributes": [
+        {
+          "code": "budget_item_id",
+          "name": "科目编号",
+          "type": "Integer",
+          "required": true,
+          "primary": true
+        },
+        {
+          "code": "category_name",
+          "name": "科目名称",
+          "type": "V80",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "approved_amount",
+          "name": "核定额度",
+          "type": "D14,2",
+          "required": true,
+          "primary": false
+        }
+      ]
+    },
+    {
+      "code": "reimbursement",
+      "name": "报销申请",
+      "module": "经费",
+      "attributes": [
+        {
+          "code": "reimbursement_id",
+          "name": "报销编号",
+          "type": "Integer",
+          "required": true,
+          "primary": true
+        },
+        {
+          "code": "purpose",
+          "name": "报销用途",
+          "type": "Text",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "submitted_at",
+          "name": "报销提交时间",
+          "type": "Timestamp",
+          "required": false,
+          "primary": false
+        },
+        {
+          "code": "reimbursement_status",
+          "name": "报销状态",
+          "type": "V20",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "reviewed_at",
+          "name": "报销审核时间",
+          "type": "Timestamp",
+          "required": false,
+          "primary": false
+        },
+        {
+          "code": "review_comment",
+          "name": "报销审核意见",
+          "type": "Text",
+          "required": false,
+          "primary": false
+        },
+        {
+          "code": "paid_at",
+          "name": "报销确认时间",
+          "type": "Timestamp",
+          "required": false,
+          "primary": false
+        }
+      ]
+    },
+    {
+      "code": "reimbursement_item",
+      "name": "报销明细",
+      "module": "经费",
+      "attributes": [
+        {
+          "code": "reimbursement_item_id",
+          "name": "明细编号",
+          "type": "Integer",
+          "required": true,
+          "primary": true
+        },
+        {
+          "code": "amount",
+          "name": "报销金额",
+          "type": "D14,2",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "voucher_no",
+          "name": "凭证编号",
+          "type": "V100",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "description",
+          "name": "明细说明",
+          "type": "Text",
+          "required": false,
+          "primary": false
+        }
+      ]
+    },
+    {
+      "code": "project_review",
+      "name": "检查验收",
+      "module": "审批",
+      "attributes": [
+        {
+          "code": "review_id",
+          "name": "检查编号",
+          "type": "Integer",
+          "required": true,
+          "primary": true
+        },
+        {
+          "code": "review_type",
+          "name": "检查类型",
+          "type": "V20",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "materials",
+          "name": "检查材料",
+          "type": "Text",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "submitted_at",
+          "name": "检查提交时间",
+          "type": "Timestamp",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "review_status",
+          "name": "检查状态",
+          "type": "V20",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "reviewed_at",
+          "name": "检查审核时间",
+          "type": "Timestamp",
+          "required": false,
+          "primary": false
+        },
+        {
+          "code": "review_comment",
+          "name": "检查审核意见",
+          "type": "Text",
+          "required": false,
+          "primary": false
+        }
+      ]
+    },
+    {
+      "code": "research_output",
+      "name": "科研成果",
+      "module": "成果活动",
+      "attributes": [
+        {
+          "code": "output_id",
+          "name": "成果编号",
+          "type": "Integer",
+          "required": true,
+          "primary": true
+        },
+        {
+          "code": "output_type",
+          "name": "成果类型",
+          "type": "V30",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "title",
+          "name": "成果标题",
+          "type": "V255",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "external_identifier",
+          "name": "成果外部标识",
+          "type": "V255",
+          "required": false,
+          "primary": false
+        },
+        {
+          "code": "resource_url",
+          "name": "成果链接",
+          "type": "V500",
+          "required": false,
+          "primary": false
+        },
+        {
+          "code": "registered_at",
+          "name": "成果登记时间",
+          "type": "Timestamp",
+          "required": true,
+          "primary": false
+        }
+      ]
+    },
+    {
+      "code": "output_claim",
+      "name": "成果认领",
+      "module": "成果活动",
+      "attributes": [
+        {
+          "code": "claim_id",
+          "name": "认领编号",
+          "type": "Integer",
+          "required": true,
+          "primary": true
+        },
+        {
+          "code": "contribution_type",
+          "name": "贡献类型",
+          "type": "V80",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "author_order",
+          "name": "署名顺序",
+          "type": "Integer",
+          "required": false,
+          "primary": false
+        },
+        {
+          "code": "claim_status",
+          "name": "认领状态",
+          "type": "V20",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "claimed_at",
+          "name": "认领时间",
+          "type": "Timestamp",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "reviewed_at",
+          "name": "认领审核时间",
+          "type": "Timestamp",
+          "required": false,
+          "primary": false
+        },
+        {
+          "code": "review_comment",
+          "name": "认领审核意见",
+          "type": "Text",
+          "required": false,
+          "primary": false
+        }
+      ]
+    },
+    {
+      "code": "academic_activity",
+      "name": "学术活动",
+      "module": "成果活动",
+      "attributes": [
+        {
+          "code": "activity_id",
+          "name": "活动编号",
+          "type": "Integer",
+          "required": true,
+          "primary": true
+        },
+        {
+          "code": "activity_type",
+          "name": "活动类型",
+          "type": "V30",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "topic",
+          "name": "活动主题",
+          "type": "V200",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "starts_at",
+          "name": "活动开始时间",
+          "type": "Timestamp",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "ends_at",
+          "name": "活动结束时间",
+          "type": "Timestamp",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "location",
+          "name": "活动地点",
+          "type": "V200",
+          "required": false,
+          "primary": false
+        },
+        {
+          "code": "minutes",
+          "name": "活动纪要",
+          "type": "Text",
+          "required": false,
+          "primary": false
+        }
+      ]
+    },
+    {
+      "code": "activity_attendance",
+      "name": "活动出席",
+      "module": "成果活动",
+      "attributes": [
+        {
+          "code": "attendance_id",
+          "name": "出席编号",
+          "type": "Integer",
+          "required": true,
+          "primary": true
+        },
+        {
+          "code": "attendance_status",
+          "name": "出席状态",
+          "type": "V20",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "confirmed_at",
+          "name": "出席确认时间",
+          "type": "Timestamp",
+          "required": false,
+          "primary": false
+        }
+      ]
+    },
+    {
+      "code": "change_request",
+      "name": "课题变更",
+      "module": "审批",
+      "attributes": [
+        {
+          "code": "change_id",
+          "name": "变更编号",
+          "type": "Integer",
+          "required": true,
+          "primary": true
+        },
+        {
+          "code": "change_type",
+          "name": "变更类型",
+          "type": "V30",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "old_value",
+          "name": "变更前值",
+          "type": "Text",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "proposed_value",
+          "name": "拟变更值",
+          "type": "Text",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "reason",
+          "name": "变更原因",
+          "type": "Text",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "submitted_at",
+          "name": "变更提交时间",
+          "type": "Timestamp",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "change_status",
+          "name": "变更状态",
+          "type": "V20",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "reviewed_at",
+          "name": "变更审核时间",
+          "type": "Timestamp",
+          "required": false,
+          "primary": false
+        },
+        {
+          "code": "review_comment",
+          "name": "变更审核意见",
+          "type": "Text",
+          "required": false,
+          "primary": false
+        }
+      ]
+    },
+    {
+      "code": "project_status_history",
+      "name": "课题状态历史",
+      "module": "审批",
+      "attributes": [
+        {
+          "code": "history_id",
+          "name": "历史编号",
+          "type": "Integer",
+          "required": true,
+          "primary": true
+        },
+        {
+          "code": "old_status",
+          "name": "原状态",
+          "type": "V30",
+          "required": false,
+          "primary": false
+        },
+        {
+          "code": "new_status",
+          "name": "新状态",
+          "type": "V30",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "changed_at",
+          "name": "状态变更时间",
+          "type": "Timestamp",
+          "required": true,
+          "primary": false
+        },
+        {
+          "code": "reason",
+          "name": "状态变更原因",
+          "type": "Text",
+          "required": false,
+          "primary": false
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "code": "R01_student_account",
+      "parent": "user_account",
+      "child": "student_profile",
+      "children": "0,1",
+      "parents": "1,1",
+      "name": "学生账号",
+      "role": "student_account",
+      "secondary": false
+    },
+    {
+      "code": "R02_teacher_account",
+      "parent": "user_account",
+      "child": "teacher_profile",
+      "children": "0,1",
+      "parents": "1,1",
+      "name": "教师账号",
+      "role": "teacher_account",
+      "secondary": false
+    },
+    {
+      "code": "R03_leader",
+      "parent": "teacher_profile",
+      "child": "research_project",
+      "children": "0,n",
+      "parents": "1,1",
+      "name": "负责课题",
+      "role": "leader",
+      "secondary": false
+    },
+    {
+      "code": "R04_project",
+      "parent": "research_project",
+      "child": "project_proposal",
+      "children": "0,n",
+      "parents": "1,1",
+      "name": "历次申报",
+      "role": "project",
+      "secondary": false
+    },
+    {
+      "code": "R05_submitter",
+      "parent": "teacher_profile",
+      "child": "project_proposal",
+      "children": "0,n",
+      "parents": "1,1",
+      "name": "提交申报",
+      "role": "submitter",
+      "secondary": true
+    },
+    {
+      "code": "R06_reviewer",
+      "parent": "user_account",
+      "child": "project_proposal",
+      "children": "0,n",
+      "parents": "0,1",
+      "name": "审核立项",
+      "role": "reviewer",
+      "secondary": true
+    },
+    {
+      "code": "R07_project",
+      "parent": "research_project",
+      "child": "recruitment",
+      "children": "0,n",
+      "parents": "1,1",
+      "name": "发布招募",
+      "role": "project",
+      "secondary": false
+    },
+    {
+      "code": "R08_recruitment",
+      "parent": "recruitment",
+      "child": "student_application",
+      "children": "0,n",
+      "parents": "1,1",
+      "name": "接收申请",
+      "role": "recruitment",
+      "secondary": false
+    },
+    {
+      "code": "R09_applicant",
+      "parent": "student_profile",
+      "child": "student_application",
+      "children": "0,n",
+      "parents": "1,1",
+      "name": "申请课题",
+      "role": "applicant",
+      "secondary": false
+    },
+    {
+      "code": "R10_decider",
+      "parent": "teacher_profile",
+      "child": "student_application",
+      "children": "0,n",
+      "parents": "0,1",
+      "name": "审核申请",
+      "role": "decider",
+      "secondary": true
+    },
+    {
+      "code": "R11_recruitment",
+      "parent": "recruitment",
+      "child": "teacher_invitation",
+      "children": "0,n",
+      "parents": "1,1",
+      "name": "发出邀请",
+      "role": "recruitment",
+      "secondary": false
+    },
+    {
+      "code": "R12_inviter",
+      "parent": "teacher_profile",
+      "child": "teacher_invitation",
+      "children": "0,n",
+      "parents": "1,1",
+      "name": "邀请学生",
+      "role": "inviter",
+      "secondary": true
+    },
+    {
+      "code": "R13_invitee",
+      "parent": "student_profile",
+      "child": "teacher_invitation",
+      "children": "0,n",
+      "parents": "1,1",
+      "name": "收到邀请",
+      "role": "invitee",
+      "secondary": false
+    },
+    {
+      "code": "R14_project",
+      "parent": "research_project",
+      "child": "project_member",
+      "children": "0,n",
+      "parents": "1,1",
+      "name": "组建团队",
+      "role": "project",
+      "secondary": false
+    },
+    {
+      "code": "R15_member_user",
+      "parent": "user_account",
+      "child": "project_member",
+      "children": "0,n",
+      "parents": "1,1",
+      "name": "参与课题",
+      "role": "member_user",
+      "secondary": false
+    },
+    {
+      "code": "R16_application_source",
+      "parent": "student_application",
+      "child": "project_member",
+      "children": "0,1",
+      "parents": "0,1",
+      "name": "申请入组来源",
+      "role": "application_source",
+      "secondary": true
+    },
+    {
+      "code": "R17_invitation_source",
+      "parent": "teacher_invitation",
+      "child": "project_member",
+      "children": "0,1",
+      "parents": "0,1",
+      "name": "邀请入组来源",
+      "role": "invitation_source",
+      "secondary": true
+    },
+    {
+      "code": "R18_project",
+      "parent": "research_project",
+      "child": "research_phase",
+      "children": "0,n",
+      "parents": "1,1",
+      "name": "划分阶段",
+      "role": "project",
+      "secondary": false
+    },
+    {
+      "code": "R19_phase",
+      "parent": "research_phase",
+      "child": "milestone",
+      "children": "0,n",
+      "parents": "1,1",
+      "name": "设置里程碑",
+      "role": "phase",
+      "secondary": false
+    },
+    {
+      "code": "R20_milestone",
+      "parent": "milestone",
+      "child": "research_task",
+      "children": "0,n",
+      "parents": "1,1",
+      "name": "分解任务",
+      "role": "milestone",
+      "secondary": false
+    },
+    {
+      "code": "R21_task",
+      "parent": "research_task",
+      "child": "task_assignment",
+      "children": "0,n",
+      "parents": "1,1",
+      "name": "分配任务",
+      "role": "task",
+      "secondary": false
+    },
+    {
+      "code": "R22_assignee",
+      "parent": "project_member",
+      "child": "task_assignment",
+      "children": "0,n",
+      "parents": "1,1",
+      "name": "承担任务",
+      "role": "assignee",
+      "secondary": false
+    },
+    {
+      "code": "R23_assignment",
+      "parent": "task_assignment",
+      "child": "progress_log",
+      "children": "0,n",
+      "parents": "1,1",
+      "name": "提交进度",
+      "role": "assignment",
+      "secondary": false
+    },
+    {
+      "code": "R24_project",
+      "parent": "research_project",
+      "child": "project_budget",
+      "children": "0,1",
+      "parents": "1,1",
+      "name": "设置预算",
+      "role": "project",
+      "secondary": false
+    },
+    {
+      "code": "R25_creator",
+      "parent": "teacher_profile",
+      "child": "project_budget",
+      "children": "0,n",
+      "parents": "1,1",
+      "name": "编制预算",
+      "role": "creator",
+      "secondary": true
+    },
+    {
+      "code": "R26_budget",
+      "parent": "project_budget",
+      "child": "budget_item",
+      "children": "0,n",
+      "parents": "1,1",
+      "name": "划分科目",
+      "role": "budget",
+      "secondary": false
+    },
+    {
+      "code": "R27_project",
+      "parent": "research_project",
+      "child": "reimbursement",
+      "children": "0,n",
+      "parents": "1,1",
+      "name": "产生报销",
+      "role": "project",
+      "secondary": false
+    },
+    {
+      "code": "R28_applicant_member",
+      "parent": "project_member",
+      "child": "reimbursement",
+      "children": "0,n",
+      "parents": "1,1",
+      "name": "提交报销",
+      "role": "applicant_member",
+      "secondary": true
+    },
+    {
+      "code": "R29_reviewer",
+      "parent": "user_account",
+      "child": "reimbursement",
+      "children": "0,n",
+      "parents": "0,1",
+      "name": "审核报销",
+      "role": "reviewer",
+      "secondary": true
+    },
+    {
+      "code": "R30_reimbursement",
+      "parent": "reimbursement",
+      "child": "reimbursement_item",
+      "children": "0,n",
+      "parents": "1,1",
+      "name": "包含明细",
+      "role": "reimbursement",
+      "secondary": false
+    },
+    {
+      "code": "R31_budget_item",
+      "parent": "budget_item",
+      "child": "reimbursement_item",
+      "children": "0,n",
+      "parents": "1,1",
+      "name": "归属科目",
+      "role": "budget_item",
+      "secondary": false
+    },
+    {
+      "code": "R32_project",
+      "parent": "research_project",
+      "child": "project_review",
+      "children": "0,n",
+      "parents": "1,1",
+      "name": "历次检查",
+      "role": "project",
+      "secondary": false
+    },
+    {
+      "code": "R33_submitter",
+      "parent": "teacher_profile",
+      "child": "project_review",
+      "children": "0,n",
+      "parents": "1,1",
+      "name": "提交检查",
+      "role": "submitter",
+      "secondary": true
+    },
+    {
+      "code": "R34_reviewer",
+      "parent": "user_account",
+      "child": "project_review",
+      "children": "0,n",
+      "parents": "0,1",
+      "name": "审核检查",
+      "role": "reviewer",
+      "secondary": true
+    },
+    {
+      "code": "R35_project",
+      "parent": "research_project",
+      "child": "research_output",
+      "children": "0,n",
+      "parents": "1,1",
+      "name": "产出成果",
+      "role": "project",
+      "secondary": false
+    },
+    {
+      "code": "R36_registrant_member",
+      "parent": "project_member",
+      "child": "research_output",
+      "children": "0,n",
+      "parents": "1,1",
+      "name": "登记成果",
+      "role": "registrant_member",
+      "secondary": true
+    },
+    {
+      "code": "R37_output",
+      "parent": "research_output",
+      "child": "output_claim",
+      "children": "0,n",
+      "parents": "1,1",
+      "name": "成果贡献",
+      "role": "output",
+      "secondary": false
+    },
+    {
+      "code": "R38_claimant_member",
+      "parent": "project_member",
+      "child": "output_claim",
+      "children": "0,n",
+      "parents": "1,1",
+      "name": "认领成果",
+      "role": "claimant_member",
+      "secondary": false
+    },
+    {
+      "code": "R39_reviewer",
+      "parent": "teacher_profile",
+      "child": "output_claim",
+      "children": "0,n",
+      "parents": "0,1",
+      "name": "审核认领",
+      "role": "reviewer",
+      "secondary": true
+    },
+    {
+      "code": "R40_project",
+      "parent": "research_project",
+      "child": "academic_activity",
+      "children": "0,n",
+      "parents": "1,1",
+      "name": "开展活动",
+      "role": "project",
+      "secondary": false
+    },
+    {
+      "code": "R41_organizer_member",
+      "parent": "project_member",
+      "child": "academic_activity",
+      "children": "0,n",
+      "parents": "1,1",
+      "name": "组织活动",
+      "role": "organizer_member",
+      "secondary": true
+    },
+    {
+      "code": "R42_activity",
+      "parent": "academic_activity",
+      "child": "activity_attendance",
+      "children": "0,n",
+      "parents": "1,1",
+      "name": "活动出席",
+      "role": "activity",
+      "secondary": false
+    },
+    {
+      "code": "R43_attendee_member",
+      "parent": "project_member",
+      "child": "activity_attendance",
+      "children": "0,n",
+      "parents": "1,1",
+      "name": "参与活动",
+      "role": "attendee_member",
+      "secondary": false
+    },
+    {
+      "code": "R44_project",
+      "parent": "research_project",
+      "child": "change_request",
+      "children": "0,n",
+      "parents": "1,1",
+      "name": "申请变更",
+      "role": "project",
+      "secondary": false
+    },
+    {
+      "code": "R45_submitter",
+      "parent": "teacher_profile",
+      "child": "change_request",
+      "children": "0,n",
+      "parents": "1,1",
+      "name": "提交变更",
+      "role": "submitter",
+      "secondary": true
+    },
+    {
+      "code": "R46_reviewer",
+      "parent": "user_account",
+      "child": "change_request",
+      "children": "0,n",
+      "parents": "0,1",
+      "name": "审核变更",
+      "role": "reviewer",
+      "secondary": true
+    },
+    {
+      "code": "R47_project",
+      "parent": "research_project",
+      "child": "project_status_history",
+      "children": "0,n",
+      "parents": "1,1",
+      "name": "状态变迁",
+      "role": "project",
+      "secondary": false
+    },
+    {
+      "code": "R48_operator",
+      "parent": "user_account",
+      "child": "project_status_history",
+      "children": "0,n",
+      "parents": "1,1",
+      "name": "操作状态",
+      "role": "operator",
+      "secondary": true
+    }
+  ]
+}
