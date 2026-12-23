@@ -24,7 +24,7 @@ def sqlval(v):
     if isinstance(v,int):return str(v)
     return "CONVERT(X'"+str(v).encode('utf-8').hex()+"' USING utf8mb4)"
 def db(sql):
-    p=subprocess.run(MYSQL+['--batch','--default-character-set=utf8mb4',DB],input=sql,text=True,encoding="utf-8",capture_output=True,timeout=20,cwd=BASE)
+    p=subprocess.run(MYSQL+['--batch','--default-character-set=utf8mb4',DB],input="SET NAMES utf8mb4 COLLATE utf8mb4_0900_ai_ci;\n"+sql,text=True,encoding="utf-8",capture_output=True,timeout=20,cwd=BASE)
     if p.returncode:
         m=re.search(r'ERROR (\d+) \(.*?\).*?: (.*)',p.stderr)
         # Do not return raw SQL, credentials or stack traces to browser.

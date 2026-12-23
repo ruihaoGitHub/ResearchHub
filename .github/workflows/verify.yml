@@ -8,6 +8,8 @@ jobs:
   demo:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      IEEE_DEBUG: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

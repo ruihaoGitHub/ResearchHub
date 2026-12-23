@@ -21,6 +21,7 @@ services:
   web:
     build: .
     environment:
+      IEEE_DEBUG: ${IEEE_DEBUG:-}
       IEEE_DB: ieee_web_v08
       IEEE_APP_PASSWORD: ${IEEE_APP_PASSWORD:?Run python deploy/prepare.py first}
       IEEE_MYSQL_COMMAND: mysql --defaults-file=/tmp/app-db.cnf
