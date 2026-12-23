@@ -1,4 +1,4 @@
-"""Course project: server-rendered FastAPI portal using MySQL CLI (no extra DB driver)."""
+"""Research management portal backed by MySQL."""
 import os, re, json, secrets, hashlib, hmac, subprocess, shlex, time, threading
 from pathlib import Path
 from fastapi import FastAPI, Request, HTTPException
@@ -13,7 +13,10 @@ BASE=Path(__file__).resolve().parent
 DB=os.environ.get('IEEE_DB','ieee_web_v08')
 assert re.fullmatch(r'[a-zA-Z0-9_]+',DB)
 MYSQL=shlex.split(os.environ['IEEE_MYSQL_COMMAND']) if 'IEEE_MYSQL_COMMAND' in os.environ else (['mysql','--defaults-file=app-db.cnf'] if (BASE/'app-db.cnf').exists() else ['mysql','--login-path=ieee_app'])
-app=FastAPI(title='IEEE 科研课题管理')
+MODE=os.environ.get('IEEE_MODE','demo')
+if MODE not in ('production','demo'):raise RuntimeError('Invalid IEEE_MODE')
+SECURE_COOKIE=os.environ.get('IEEE_SECURE_COOKIE','1' if MODE=='production' else '0')=='1'
+app=FastAPI(title='科研课题管理',docs_url=None,redoc_url=None,openapi_url=None)
 app.mount('/static',StaticFiles(directory=BASE/'static'),name='static')
 env=Environment(loader=FileSystemLoader(BASE/'templates'),autoescape=select_autoescape(['html']))
 SESSIONS={}; LOCK=threading.Lock(); LOGIN_FAILURES={}
@@ -41,27 +44,34 @@ def rows(sql):
 def one(sql):
     r=rows(sql);return r[0] if r else None
 
-def hash_password(p,salt=None):
+def hash_password(p,salt=None,legacy=False):
     salt=salt or secrets.token_hex(16)
-    return 'scrypt$'+salt+'$'+hashlib.scrypt(p.encode(),salt=bytes.fromhex(salt),n=16384,r=8,p=1).hex()
+    return ('scrypt$' if legacy else 'scrypt2$')+salt+'$'+hashlib.scrypt(p.encode(),salt=bytes.fromhex(salt),n=16384 if legacy else 32768,r=8,p=1,maxmem=64*1024*1024).hex()
 def verify(p,h):
-    try:return hmac.compare_digest(hash_password(p,h.split('$')[1]),h)
-    except (ValueError,IndexError,TypeError):return False
-
-def session(req,required=True):
+    try:
+        if h.split('$')[0] not in ('scrypt','scrypt2'):return False
+        return hmac.compare_digest(hash_password(p,h.split('$')[1],h.startswith('scrypt$')),h)
+    except (ValueError,IndexError,TypeError,AttributeError):return False
+def session(req,required=True,allow_change=False):
     token=req.cookies.get('ieee_session',''); s=SESSIONS.get(token)
     if s and s['expires']>time.time():
-        u=one(f"SELECT user_account_user_id id,user_account_display_name name,user_account_system_role role FROM user_account WHERE user_account_user_id={int(s['uid'])} AND user_account_account_status='active'")
-        if u: return dict(u,csrf=s['csrf'])
+        u=one(f"""SELECT u.user_account_user_id id,u.user_account_display_name name,u.user_account_system_role role,
+          u.user_account_password_hash credential,COALESCE(c.must_change,0) must_change,COALESCE(c.version,0) version
+          FROM user_account u LEFT JOIN account_control c ON c.user_id=u.user_account_user_id
+          WHERE u.user_account_user_id={int(s['uid'])} AND u.user_account_account_status='active'""")
+        if u and hmac.compare_digest(u['credential'],s['credential']) and u['version']==s['version']:
+            if u['must_change']=='1' and not allow_change:raise HTTPException(303,headers={'Location':'/account/password'})
+            return dict(id=u['id'],name=u['name'],role=u['role'],csrf=s['csrf'],must_change=u['must_change'])
+        with LOCK:SESSIONS.pop(token,None)
     if required:raise HTTPException(401,'请先登录')
     return None
-
 def render(t,**ctx):return HTMLResponse(env.get_template(t).render(**ctx))
 def redirect(url):return RedirectResponse(url,status_code=303)
 @app.get('/healthz', include_in_schema=False)
 def healthz():
     try:
         one('SELECT COUNT(*) AS n FROM v_project_overview')
+        if os.getenv('IEEE_MODE') and one('SELECT mode FROM deployment_state WHERE id=1')['mode']!=MODE:raise DBError('Deployment mode mismatch')
     except (DBError, OSError, subprocess.TimeoutExpired):
         return Response(content='database not ready',status_code=503,media_type='text/plain')
     return {'status':'ok'}
@@ -71,7 +81,11 @@ def favicon():
     return Response(status_code=204)
 
 @app.get('/login')
-def login_page():return render('login.html',error=None)
+def login_page():
+    token=secrets.token_urlsafe(32)
+    resp=render('login.html',error=None,login_token=token)
+    resp.set_cookie('ieee_login',token,httponly=True,samesite='strict',secure=SECURE_COOKIE,max_age=600)
+    return resp
 @app.middleware('http')
 async def security_headers(req,call_next):
     response=await call_next(req)
@@ -80,34 +94,111 @@ async def security_headers(req,call_next):
     response.headers['Referrer-Policy']='no-referrer'
     response.headers['Content-Security-Policy']="default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'"
     if not req.url.path.startswith('/static/'):response.headers['Cache-Control']='no-store'
+    if SECURE_COOKIE:response.headers['Strict-Transport-Security']='max-age=31536000'
     return response
 @app.post('/login')
 async def login(req:Request):
-    f=await req.form(); name=str(f.get('username',''))[:80]; password=str(f.get('password',''))[:256]
+    f=await req.form(); name=str(f.get('username',''))[:80].strip(); password=str(f.get('password',''))[:256]
+    if MODE=='production':
+        token=req.cookies.get('ieee_login','')
+        if not token or not hmac.compare_digest(token,str(f.get('login_token',''))):raise HTTPException(403,'请重新打开登录页面')
+        if one('SELECT mode FROM deployment_state WHERE id=1')['mode']!=MODE:raise HTTPException(503,'部署模式不匹配')
     peer=req.client.host if req.client else 'unknown'; now=time.monotonic()
+    keys=(('peer',peer),('account',name.casefold()))
     with LOCK:
         for k in list(LOGIN_FAILURES):
             if LOGIN_FAILURES[k][1]<=now:LOGIN_FAILURES.pop(k,None)
-        if LOGIN_FAILURES.get(peer,(0,0))[0]>=8:return HTMLResponse('登录失败次数过多，请五分钟后重试。',status_code=429)
-    u=one(f"SELECT user_account_user_id id,user_account_password_hash hash FROM user_account WHERE user_account_login_name={sqlval(name)} AND user_account_account_status='active'")
+        if any(LOGIN_FAILURES.get(k,(0,0))[0]>=limit for k,limit in zip(keys,(30,8))):return HTMLResponse('登录失败次数过多，请五分钟后重试。',status_code=429)
+    u=one(f"""SELECT u.user_account_user_id id,u.user_account_password_hash hash,COALESCE(c.must_change,0) must_change,COALESCE(c.version,0) version
+        FROM user_account u LEFT JOIN account_control c ON c.user_id=u.user_account_user_id
+        WHERE u.user_account_login_name={sqlval(name)} AND u.user_account_account_status='active'""")
     if not u or not verify(password,u['hash']):
         with LOCK:
-            count,deadline=LOGIN_FAILURES.get(peer,(0,now+300));LOGIN_FAILURES[peer]=(count+1,deadline)
-        return render('login.html',error='账号或密码错误')
+            for k in keys:
+                count,deadline=LOGIN_FAILURES.get(k,(0,now+300));LOGIN_FAILURES[k]=(count+1,deadline)
+        token=secrets.token_urlsafe(32)
+        resp=render('login.html',error='账号或密码错误',login_token=token)
+        resp.set_cookie('ieee_login',token,httponly=True,samesite='strict',secure=SECURE_COOKIE,max_age=600)
+        return resp
     token=secrets.token_urlsafe(32)
     with LOCK:
+        LOGIN_FAILURES.pop(keys[1],None)
         for k in list(SESSIONS):
             if SESSIONS[k]['expires']<time.time():SESSIONS.pop(k,None)
-        SESSIONS.pop(req.cookies.get('ieee_session',''),None); SESSIONS[token]={'uid':u['id'],'csrf':secrets.token_urlsafe(24),'expires':time.time()+8*3600}
-    resp=redirect('/');resp.set_cookie('ieee_session',token,httponly=True,samesite='strict',secure=os.environ.get('IEEE_SECURE_COOKIE')=='1',max_age=28800);return resp
+        SESSIONS.pop(req.cookies.get('ieee_session',''),None); SESSIONS[token]={'uid':u['id'],'credential':u['hash'],'version':u['version'],'csrf':secrets.token_urlsafe(24),'expires':time.time()+8*3600}
+    resp=redirect('/account/password' if u['must_change']=='1' else '/')
+    resp.set_cookie('ieee_session',token,httponly=True,samesite='strict',secure=SECURE_COOKIE,max_age=28800)
+    resp.delete_cookie('ieee_login',secure=SECURE_COOKIE,samesite='strict')
+    return resp
 @app.post('/logout')
 async def logout(req:Request):
-    u=session(req); f=await req.form(); csrf(u,f); SESSIONS.pop(req.cookies.get('ieee_session',''),None);r=redirect('/login');r.delete_cookie('ieee_session');return r
+    u=session(req,allow_change=True); f=await req.form(); csrf(u,f); SESSIONS.pop(req.cookies.get('ieee_session',''),None);r=redirect('/login');r.delete_cookie('ieee_session');return r
 
 def csrf(u,f):
     if not hmac.compare_digest(u['csrf'],str(f.get('csrf',''))):raise HTTPException(403,'CSRF 校验失败')
 
-STATUS={'draft':'草稿','submitted':'待立项','approved':'已批准','recruiting':'招募中','executing':'执行中','closing':'待结题','closed':'已结题','pending':'待处理','rejected':'已驳回','completed':'已完成','active':'进行中','accepted':'已接受','open':'开放','paid':'已支付','present':'出席','absent':'缺席','excused':'请假','leader':'负责人','student':'学生','teacher':'教师','admin':'管理员','midterm':'中期','final':'结题','application':'主动申请','invitation':'教师邀请','direct':'直接加入','withdrawn':'已撤回'}
+def account_text(f,key,limit,required=True):
+    v=str(f.get(key,'')).strip()
+    if len(v)>limit or (required and not v):raise ValueError('请检查表单字段长度与必填项')
+    return v
+def password_value(f,key='password'):
+    v=str(f.get(key,''))
+    if not 12<=len(v)<=256:raise ValueError('密码须为 12–256 个字符')
+    return v
+def call_account(proc,args):
+    db('CALL '+proc+'('+','.join(map(sqlval,args))+');')
+@app.get('/account/password')
+def password_page(req:Request):
+    u=session(req,allow_change=True)
+    return render('password.html',u=u,error=None)
+@app.post('/account/password')
+async def password_change(req:Request):
+    u=session(req,allow_change=True);f=await req.form();csrf(u,f)
+    try:
+        p=password_value(f)
+        old=str(f.get('current',''))[:256]
+        if p!=f.get('confirmation') or p==old:raise ValueError('请确认两次新密码一致且不同于旧密码')
+        credential=one(f"SELECT user_account_password_hash h FROM user_account WHERE user_account_user_id={int(u['id'])}")['h']
+        if not verify(old,credential):raise ValueError('当前密码错误')
+        call_account('sp_change_account_password',[int(u['id']),credential,hash_password(p)])
+    except (ValueError,DBError) as e:return render('password.html',u=u,error=str(e))
+    with LOCK:
+        SESSIONS.pop(req.cookies.get('ieee_session',''),None)
+    resp=redirect('/login');resp.delete_cookie('ieee_session',secure=SECURE_COOKIE,samesite='strict');return resp
+def account_admin(req):
+    u=session(req)
+    if u['role']!='admin':raise HTTPException(403,'仅管理人员可管理账号')
+    return u
+@app.get('/accounts')
+def accounts(req:Request):
+    u=account_admin(req)
+    people=rows("""SELECT u.user_account_user_id id,u.user_account_login_name login_name,u.user_account_display_name name,
+    u.user_account_system_role role,u.user_account_account_status status,COALESCE(c.must_change,0) must_change
+    FROM user_account u LEFT JOIN account_control c ON c.user_id=u.user_account_user_id ORDER BY u.user_account_user_id DESC""")
+    audit=rows("""SELECT a.occurred_at time,a.event,u.user_account_display_name actor,t.user_account_display_name target
+    FROM account_audit a JOIN user_account u ON u.user_account_user_id=a.actor_id JOIN user_account t ON t.user_account_user_id=a.target_id ORDER BY a.id DESC LIMIT 50""")
+    return render('accounts.html',u=u,people=people,audit=audit,error=req.query_params.get('error',''),notice=req.query_params.get('notice',''))
+@app.post('/accounts')
+async def accounts_write(req:Request):
+    u=account_admin(req);f=await req.form();csrf(u,f)
+    op=str(f.get('operation',''))
+    try:
+        uid=int(u['id']); target=0; login=name=role=credential=identity=department=class_name=email=''
+        if op=='create':
+            login=account_text(f,'login',80);name=account_text(f,'name',80);role=account_text(f,'role',20)
+            if not re.fullmatch(r'[A-Za-z0-9_.@-]{3,80}',login) or role not in ('teacher','student'):raise ValueError('请检查账号和角色')
+            identity=account_text(f,'identity',30);department=account_text(f,'department',100);class_name=account_text(f,'class_name',80,role=='student');email=account_text(f,'email',160,False)
+            credential=hash_password(password_value(f))
+        elif op in ('reset','disable','enable'):
+            target=int(f.get('target',0))
+            if target<1:raise ValueError('请选择账号')
+            if op=='reset':credential=hash_password(password_value(f))
+        else:raise ValueError('无效操作')
+        call_account('sp_manage_account',[uid,op,target,login,name,role,credential,identity,department,class_name,email])
+        return redirect('/accounts?'+urlencode({'notice':'账号操作已完成'}))
+    except (ValueError,DBError) as e:return redirect('/accounts?'+urlencode({'error':str(e)[:200]}))
+
+STATUS={'disabled':'已停用','draft':'草稿','submitted':'待立项','approved':'已批准','recruiting':'招募中','executing':'执行中','closing':'待结题','closed':'已结题','pending':'待处理','rejected':'已驳回','completed':'已完成','active':'进行中','accepted':'已接受','open':'开放','paid':'已支付','present':'出席','absent':'缺席','excused':'请假','leader':'负责人','student':'学生','teacher':'教师','admin':'管理员','midterm':'中期','final':'结题','application':'主动申请','invitation':'教师邀请','direct':'直接加入','withdrawn':'已撤回'}
 env.filters['status']=lambda v:STATUS.get(v,v or '—')
 
 def project_access(pid,u):

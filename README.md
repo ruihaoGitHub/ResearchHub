@@ -1,116 +1,101 @@
-# 师生合作科研课题管理系统
+# 师生合作科研课题管理系统 · ResearchHub
 
-面向本科科研培养的轻量化管理工具：将课题立项、招募申请、成果认领、科研过程和结题审核组织为可追踪的记录，不替代师生日常交流。
+ResearchHub 面向高校科研培养与课题管理，为教师、学生和科研管理部门提供统一的科研工作台。系统记录需要留存、审批和统计的科研信息，不替代日常师生交流，不要求重复填写科研进展。
 
-**复杂性留给数据库，便利性留给用户。**
+## 功能
 
-- 教师：创建和提交课题、招募学生、确认申请与成果、提交中期和结题报告。
-- 学生：发现科研机会、申请加入、查看自己的科研经历及已确认的贡献。
-- 科研管理部门：必要审批、科研统计可视化、经费与期限分析、CSV 导出。
-- 统一风格：楷体、本地离线资源、原创淡粉花枝、响应式单页工作台。
+| 用户 | 主要功能 |
+| --- | --- |
+| 教师 | 课题创建与提交、招募与学生选择、研究任务、经费、成果确认、中期及结题申请 |
+| 学生 | 查找科研机会、申请与接受邀请、个人科研经历、任务进度、成果登记与认领 |
+| 科研管理部门 | 立项与变更审批、经费审核、中期及结题验收、可视化统计、CSV 导出、师生账号管理 |
 
-## 快速部署（推荐 Docker）
+采用 FastAPI、Jinja2、MySQL 8.0，提供简洁的分角色工作台、响应式界面、本地字体与图标；业务状态约束、事务及统计视图在数据库中实现。
 
-适用于已经安装并启动 Docker Desktop 或 Docker Engine + Compose v2 的 Windows、macOS、Linux 机器。首次构建需网络以拉取镜像、安装依赖；之后可以复用镜像与数据卷。
+## 服务器部署
 
-1. 克隆本仓库，并在仓库根目录打开终端。
-2. 生成当前安装独有的本地数据库密码（Python 3.10+）：
+推荐由学校服务器运维人员安装 Docker Engine + Docker Compose v2、Git 和 Python 3.10+。应用面向 Linux 服务器部署，也支持 Windows/macOS Docker 环境。首次构建需网络访问容器镜像及 Python 软件源。
 
-   ```bash
-   python deploy/prepare.py
-   ```
+### 1. 安装服务
 
-   某些 macOS/Linux 机器命令为 `python3 deploy/prepare.py`。此命令只在首次创建被 Git 忽略的 `.env`，不会覆盖或打印密码。请保留它，不要发给他人。
+克隆本仓库，进入仓库根目录：
 
-3. 启动并等待 MySQL 自动初始化、Web 服务健康检查：
+```bash
+python3 deploy/prepare.py
+docker compose up -d --build --wait
+```
 
-   ```bash
-   docker compose up -d --build --wait
-   ```
+默认是正式使用模式，创建空业务数据库，**不导入演示账号、课题、成果或经费数据**。脚本生成本次安装独有的数据库密码，保存在本地 `.env`；请勿提交到 Git。应用采用专用低权限数据库账号，数据库不对外映射端口。MySQL 数据保存在 Docker 命名数据卷中。
 
-4. 打开浏览器 **http://127.0.0.1:8765/**。如果端口冲突，修改本地 `.env` 中的 `IEEE_PORT` 后再次启动（无需改数据库）。
+### 2. 创建首个管理员
 
-   | 角色 | 账号 | 演示密码 |
-   | --- | --- | --- |
-   | 管理员 | admin | Demo2026! |
-   | 教师 | teacher / teacher_b | Demo2026! |
-   | 学生 | student_a / student_b / student_c | Demo2026! |
+```bash
+python3 deploy/bootstrap_admin.py --username admin --name 科研管理管理员
+```
 
-所有账号、课题、学生与统计均为合成演示数据。默认仅监听本机回环地址，不映射数据库端口。**这是课程评阅部署方案；请勿使用公开演示账号、个人真实数据或直接暴露到公网。**
+按提示设置不少于 12 个字符的初始密码。密码不会打印或进入命令行参数。管理员首次登录必须修改密码。管理员账号只能在服务器端初始化；随后可通过「账号管理」开通教师和学生账号，分配初始密码、停用或恢复账号、重置密码，并查看账号操作审计。新用户首次登录及重置密码后必须设置自己的密码。
 
-常用命令：
+### 3. 配置学校访问地址及 HTTPS
+
+Web 服务默认仅监听服务器回环地址 `127.0.0.1:8765`，请通过学校已有的 HTTPS 网关或 Nginx 反向代理对外提供访问，例如 `https://research.example.edu/`（替换为学校实际分配的域名）。参考 [Nginx 配置示例](deploy/nginx.conf.example)，替换域名及证书路径，并由服务器管理员检查配置、DNS、访问控制和防火墙。
+
+正式模式默认使用 Secure、HttpOnly、SameSite 会话 Cookie。不要将应用端口或数据库端口直接暴露到互联网，也不要关闭 HTTPS。HTTPS 证书、域名或校内统一认证由学校运维部门提供。
+
+```mermaid
+flowchart LR
+  B[教师 / 学生 / 管理人员] -->|HTTPS| P[学校网关 / Nginx]
+  P -->|本机回环| W[FastAPI 工作台]
+  W -->|最小权限 SQL| D[(MySQL 8.0)]
+  D --> V[(持久化数据卷)]
+```
+
+## 日常运维
 
 ```bash
 docker compose ps
 docker compose logs --tail 100
 docker compose stop
 docker compose start
-docker compose down
 ```
 
-停止或移除容器不会删除命名数据卷。不要执行 `docker compose down -v`，除非明确想销毁整个演示数据库。首次初始化失败时先检查 `docker compose logs db`，不要盲目删除卷。不得把不同安装的 `.env` 与旧数据卷混用。
+- 停止、重建容器不会清除数据卷。不要在正式环境执行 `docker compose down -v`。
+- 保存并妥善备份 `.env` 与数据库数据；禁止将数据库备份放进公开仓库。
+- 升级前先备份和在独立测试环境验证。已有早期演示版本的数据卷不会自动迁移；本版采用独立数据卷，不会覆盖旧演示库。未来数据库变更须有经过验证的迁移方案。
+- 管理员忘记密码时，服务器运维人员可运行 `python3 deploy/bootstrap_admin.py --username admin --recover`，重设后需再次改密。
+- 单实例部署：当前会话保存在应用进程内，服务重启后用户需重新登录；不要直接配置多个应用副本。大规模并发使用前应验证负载并引入共享会话、数据库连接池等基础设施。
 
-**部署结构：**
-
-```mermaid
-flowchart LR
-  B[本机浏览器] -->|HTTP 127.0.0.1:8765| W[FastAPI + Jinja2]
-  W -->|低权限 MySQL 客户端| D[(MySQL 8.0.46)]
-  D --> V[(持久化数据卷)]
-```
-
-初始化阶段按 `database/01_schema.sql`、`02*.sql`、`03_demo.sql`、`04_showcase.sql` 顺序执行。应用容器不拥有 root 数据库密码，数据库应用账号仅获 SELECT 和指定业务存储过程的 EXECUTE 权限。SQL 文件是物理实现依据，包含基础实体、主外键、约束、触发器、视图与事务过程。
-
-## 不使用 Docker：本机 MySQL + Python
-
-若电脑已安装 MySQL 8.0 和 Python 3.10+，使用原本的 Windows 启动方式也可以。请先将 MySQL 的 bin 加入 PATH，并创建本地管理员登录路径：
-
-```powershell
-mysql_config_editor set --login-path=lab_admin --host=localhost --user=root --password
-```
-
-然后双击 `start_windows.cmd`。或者手动执行：
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe setup_demo.py --showcase
-.\.venv\Scripts\python.exe run_demo.py
-```
-
-macOS/Linux 使用 `source .venv/bin/activate` 后执行 Python 命令。初始化会创建独立演示库 `ieee_web_v08` 和随机密码的应用账号；发现已有同名数据库或配置会中止，不会覆盖旧数据。成功后再次启动只执行 `run_demo.py`，不必重复初始化。若旧版本已有演示数据，请先备份；本版不执行旧库自动迁移。
-
-## 数据库设计资料
-
-- [概念模型总览](docs/CDM_overview.svg) / [全图](docs/CDM_full.svg)
-- [CDM 设计说明](docs/02_CDM_spec.md)
-- [LDM 评审](docs/03_LDM_review.md)
-- [物理数据字典](docs/physical_data_dictionary.md)
-- [模型与实际 SQL 差异](models/IMPLEMENTATION_DELTA.md)
-- [需求分析](docs/requirements_v0.1.md)
-
-已有课程设计原始文件中包含原电脑的身份元数据，公开候选包仅保留设计导出、文档与部署所需 SQL；原生 PowerDesigner 文件和正式报告单独交付。
-
-## 测试与验证
+备份示例（在服务器根目录运行，限制备份文件权限）：
 
 ```bash
-python -m pip install -r requirements-test.txt
-python tests/test_v08_mock.py
-python tests/test_v09_dashboard.py
-python tests/test_live_visuals.py
+umask 077
+docker compose exec -T db sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysqldump -uroot --single-transaction --routines --triggers --set-gtid-purged=OFF ieee_web_v08' > research-backup.sql
 ```
 
-上面是模板、角色范围、业务分发及查询逻辑的本地回归检查，模拟写入并不代表真实数据库测试。服务启动后，运行 `python tests/smoke_deployment.py` 检查三角色真实 HTTP 登录和健康端点。使用另一端口时设置 `IEEE_BASE_URL`。
+定期在独立数据库上演练恢复，并按学校数据安全、留存与备份制度管理备份。首次部署宜从院系小范围试点开始，确认角色权限、数据范围、学校身份与隐私制度、备份恢复、并发性能及安全评审后，再扩大使用范围。当前提供本地账号认证；对接学校 CAS/OIDC/统一身份认证需依据学校接口另行配置与开发。
 
-`tests/test_v08_mysql.py` 会写入课题、申请及成果，**只能用于全新可丢弃演示库**。GitHub Actions 的部署工作流将尝试在独立数据卷上构建、启动并进行真实 HTTP 检查；工作流运行结果应作为发布后的独立验收证据。
+## 独立体验环境（可选）
 
-当前发布候选在本次环境已通过本地模板/模拟回归检查。MySQL 8.0.46 解包并初始化成功，但服务器启动时环境禁止建立 UNIX socket；本环境也没有 Docker，因此尚未验证 Compose 容器的端到端运行。详见 [本次验证](docs/VALIDATION_V011.md)。
+如需试用功能，可以启动不含真实信息的独立实例，使用另一组密码、端口、容器和数据卷。**不得将体验模式用于实际科研数据。**
 
-## 资源与安全边界
+```bash
+python3 deploy/prepare.py --demo
+docker compose -p researchhub-demo --env-file .env.demo up -d --build --wait
+```
 
-- 图标来自 Lucide，许可证见 [static/icons/LICENSE.txt](static/icons/LICENSE.txt)；花枝为本项目原有 CSS 绘制素材，无外部服务。
-- 自带 [霞鹜文楷](static/fonts/README.md) 开放字体（SIL OFL 1.1），无需 CDN。
-- 不提交 `.env`、数据库配置、虚拟环境、真实数据、录制素材或个人报告。
-- 本应用采用单进程内存会话、演示角色及密码，适用于本机课程展示。正式校园环境必须另行实现真实身份管理、认证与权限审计、HTTPS、备份、部署监控、密码重置和数据保护等。
-- 项目代码的公开许可待作者决定；第三方资源各自遵循其原有授权。
+访问 http://127.0.0.1:8766/。演示账号为 `admin`、`teacher`、`student_a`，初始密码均为 `Demo2026!`。正式安装不会建立这些固定密码的账号。体验环境默认仅供本机访问。
 
+## 数据库设计与维护
+
+- [概念模型总览](docs/CDM_overview.svg) / [完整模型](docs/CDM_full.svg)
+- [概念设计](docs/02_CDM_spec.md) / [逻辑设计](docs/03_LDM_review.md)
+- [物理数据字典](docs/physical_data_dictionary.md)
+- [模型与 SQL 实现差异](models/IMPLEMENTATION_DELTA.md)
+- [科研业务流程设计](docs/V0.8_轻量业务流程.md)
+- `database/01_schema.sql`、`02*.sql`：业务表、约束、触发器、视图、事务存储过程和账号管理扩展。
+- `database/03_demo.sql`、`04_showcase.sql`：仅用于独立体验/测试的数据。
+
+自动化测试位于 [GitHub Actions](../../actions)；分别验证体验模式下的业务生命周期和正式模式的空库初始化、密码管理、账号权限边界及停用流程。写入测试只可在可丢弃的独立数据卷中使用。
+
+## 第三方资源
+
+图标使用 Lucide（[许可证](static/icons/LICENSE.txt)），字体使用 [霞鹜文楷](static/fonts/README.md)（SIL OFL 1.1），花枝装饰为本项目 CSS 绘制。第三方资源遵循各自的许可证。项目代码的使用授权由项目所有者确定。

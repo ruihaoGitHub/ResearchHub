@@ -1,4 +1,4 @@
-name: Deployment smoke test
+name: Deployment and database integration
 on:
   push:
   pull_request:
@@ -15,15 +15,39 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: python deploy/prepare.py --demo
+      - run: docker compose --env-file .env.demo up -d --build --wait --wait-timeout 240
+      - run: IEEE_BASE_URL=http://127.0.0.1:8766 python tests/smoke_deployment.py
+      - name: Transactional lifecycle integration
+        run: |
+          docker compose --env-file .env.demo exec -T -u root web python -m pip install httpx==0.28.1
+          docker compose --env-file .env.demo exec -T -u root web mkdir -p /app/tests
+          docker compose --env-file .env.demo cp tests/test_v08_mysql.py web:/app/tests/test_v08_mysql.py
+          docker compose --env-file .env.demo exec -T web python /app/tests/test_v08_mysql.py
+      - if: failure()
+        run: docker compose --env-file .env.demo logs --tail 100
+      - if: always()
+        run: docker compose --env-file .env.demo down --volumes
+  production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      IEEE_DEBUG: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - run: python deploy/prepare.py
       - run: docker compose up -d --build --wait --wait-timeout 240
-      - run: python tests/smoke_deployment.py
-      - name: Transactional lifecycle integration (disposable database)
+      - run: python tests/bootstrap_ci.py
+      - name: Production account and authorization integration
         run: |
+          curl --fail http://127.0.0.1:8765/healthz
           docker compose exec -T -u root web python -m pip install httpx==0.28.1
           docker compose exec -T -u root web mkdir -p /app/tests
-          docker compose cp tests/test_v08_mysql.py web:/app/tests/test_v08_mysql.py
-          docker compose exec -T web python /app/tests/test_v08_mysql.py
+          docker compose cp tests/test_production.py web:/app/tests/test_production.py
+          docker compose exec -T web python /app/tests/test_production.py
       - if: failure()
         run: docker compose logs --tail 100
       - if: always()

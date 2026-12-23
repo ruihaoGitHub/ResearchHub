@@ -3,12 +3,13 @@ services:
     image: mysql:8.0.46
     command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
     environment:
+      IEEE_MODE: ${IEEE_MODE:-production}
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Run python deploy/prepare.py first}
       MYSQL_ROOT_HOST: localhost
       MYSQL_DATABASE: ieee_web_v08
       IEEE_APP_PASSWORD: ${IEEE_APP_PASSWORD:?Run python deploy/prepare.py first}
     volumes:
-      - research_data:/var/lib/mysql
+      - research_data_v012:/var/lib/mysql
       - ./database:/course-sql:ro
       - ./deploy/db-init.sh:/docker-entrypoint-initdb.d/01-course.sh:ro
     healthcheck:
@@ -21,6 +22,8 @@ services:
   web:
     build: .
     environment:
+      IEEE_MODE: ${IEEE_MODE:-production}
+      IEEE_SECURE_COOKIE: ${IEEE_SECURE_COOKIE:-1}
       IEEE_DEBUG: ${IEEE_DEBUG:-}
       IEEE_DB: ieee_web_v08
       IEEE_APP_PASSWORD: ${IEEE_APP_PASSWORD:?Run python deploy/prepare.py first}
@@ -37,4 +40,4 @@ services:
       retries: 6
     restart: unless-stopped
 volumes:
-  research_data:
+  research_data_v012:

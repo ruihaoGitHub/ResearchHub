@@ -1,0 +1,18 @@
+{% extends 'base.html' %}{% block content %}
+<section class="panel"><a href="/">返回工作台</a><h1>账号管理</h1><p>为教师与学生开通账号。初始密码应通过独立安全渠道告知本人，用户首次登录须修改密码。</p>
+{% if error %}<p class="error">{{error}}</p>{% endif %}{% if notice %}<p class="notice">{{notice}}</p>{% endif %}
+<details><summary>开通教师或学生账号</summary><form method="post" action="/accounts"><input type="hidden" name="csrf" value="{{u.csrf}}"><input type="hidden" name="operation" value="create">
+<label>登录账号<input name="login" required maxlength="80" pattern="[A-Za-z0-9_.@\-]{3,80}"></label><label>姓名<input name="name" required maxlength="80"></label>
+<label>角色<select name="role"><option value="teacher">教师</option><option value="student">学生</option></select></label>
+<label>工号或学号<input name="identity" required maxlength="30"></label><label>教师所属院系 / 学生专业<input name="department" required maxlength="100"></label>
+<label>班级（学生必填）<input name="class_name" maxlength="80"></label><label>邮箱（选填）<input type="email" name="email" maxlength="160"></label>
+<label>临时密码（至少 12 个字符）<input type="password" name="password" minlength="12" maxlength="256" autocomplete="new-password" required></label>
+<button>创建账号</button></form></details></section>
+<section class="panel"><h2>账号列表</h2><div style="overflow:auto"><table><thead><tr><th>账号</th><th>姓名</th><th>角色</th><th>状态</th><th>操作</th></tr></thead><tbody>
+{% for p in people %}<tr><td>{{p.login_name}}</td><td>{{p.name}}</td><td>{{p.role|status}}</td><td>{{p.status|status}}{% if p.must_change == '1' %} · 待修改密码{% endif %}</td><td>
+{% if p.role != 'admin' %}<details><summary>管理</summary>
+<form method="post" action="/accounts"><input type="hidden" name="csrf" value="{{u.csrf}}"><input type="hidden" name="target" value="{{p.id}}"><input type="hidden" name="operation" value="reset"><label>新临时密码<input type="password" name="password" minlength="12" maxlength="256" autocomplete="new-password" required></label><button>重置密码</button></form>
+<form method="post" action="/accounts"><input type="hidden" name="csrf" value="{{u.csrf}}"><input type="hidden" name="target" value="{{p.id}}"><button name="operation" value="{{'disable' if p.status == 'active' else 'enable'}}">{{'停用账号' if p.status == 'active' else '恢复账号'}}</button></form></details>{% else %}管理员{% endif %}
+</td></tr>{% endfor %}</tbody></table></div></section>
+<section class="panel"><h2>最近账号操作</h2><table><thead><tr><th>时间</th><th>操作者</th><th>账号</th><th>操作</th></tr></thead><tbody>{% for a in audit %}<tr><td>{{a.time}}</td><td>{{a.actor}}</td><td>{{a.target}}</td><td>{{ {'bootstrap':'初始化','recovery':'管理员恢复','create':'开通','reset':'重置密码','disable':'停用','enable':'恢复','password_change':'修改密码'}.get(a.event,a.event) }}</td></tr>{% endfor %}</tbody></table></section>
+{% endblock %}
